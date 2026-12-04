@@ -1,0 +1,28 @@
+# Template for the package build.sh makes with "./build.sh package".
+# @VERSION@ and @REVISION@ come from packaging/VERSION.
+
+name			renku_explorer
+version			@VERSION@-@REVISION@
+architecture	x86_64
+summary			"A modern file explorer for RenkuOS"
+description		"Renku Explorer browses and organizes your files in one window: a sidebar of places, favorite folders and volumes, tabs, clickable breadcrumbs you can also type a path into, filter-as-you-type search, icon and list views, and a preview of the selected file. Copy, move, rename and trash with the keyboard, the context menu or drag and drop."
+packager		"David Doane <drake3d@yahoo.com>"
+vendor			"RenkuOS"
+copyrights {
+	"2026 RenkuOS contributors"
+}
+licenses {
+	"MIT"
+}
+urls {
+	"https://github.com/Drake3d/renku-explorer"
+}
+provides {
+	renku_explorer = @VERSION@
+	app:RenkuExplorer = @VERSION@
+}
+requires {
+	haiku >= r1~beta5
+	lib:libgcc_s
+	lib:libstdc++
+}

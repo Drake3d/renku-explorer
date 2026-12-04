@@ -1,0 +1,107 @@
+1	english	x-vnd.Renku-Explorer	1677774493
+Copy	FileView		Copy
+Renku Explorer	FileOperations		Renku Explorer
+%s free	ExplorerWindow		%s free
+Kind	FileView		Kind
+Empty Trash	ExplorerWindow		Empty Trash
+Where	PreviewView		Where
+\"%s\" couldn't be renamed to \"%s\": %s	FileView		\"%s\" couldn't be renamed to \"%s\": %s
+This folder is empty	FileView		This folder is empty
+Unknown	FileView		Unknown
+Enclosing folder	ExplorerWindow		Enclosing folder
+Renku Explorer	ExplorerWindow		Renku Explorer
+List	ExplorerWindow		List
+No items match \"%s\"	FileView		No items match \"%s\"
+1 item	ExplorerWindow		1 item
+Home	ExplorerWindow		Home
+Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.	ExplorerApp		Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.
+Delete permanently…	FileView		Delete permanently…
+\"%s\" couldn't be opened: %s	ExplorerWindow		\"%s\" couldn't be opened: %s
+%			%
+Open in new tab	Sidebar		Open in new tab
+Rename	FileView		Rename
+There's no folder or file at \"%s\".	ExplorerWindow		There's no folder or file at \"%s\".
+Go to path…	ExplorerWindow		Go to path…
+The folder couldn't be created: %s	ExplorerWindow		The folder couldn't be created: %s
+OK	FileView		OK
+New folder	FileOperations		New folder
+Unmount	Sidebar		Unmount
+Search this folder (Command-F)	ExplorerWindow		Search this folder (Command-F)
+Copying %			Copying %
+Folder	FileView		Folder
+Show preview	ExplorerWindow		Show preview
+Desktop	Sidebar		Desktop
+%.1f TiB	Utils		%.1f TiB
+1 item	PreviewView		1 item
+List	FileView		List
+Remove from Favorites	Sidebar		Remove from Favorites
+Permanently delete everything in the Trash?\n\nThis can't be undone.	ExplorerWindow		Permanently delete everything in the Trash?\n\nThis can't be undone.
+Moving 1 item…	FileOperations		Moving 1 item…
+Moving %			Moving %
+Forward	ExplorerWindow		Forward
+Move to Trash	FileView		Move to Trash
+Home	Sidebar		Home
+More	ExplorerWindow		More
+Applications	Sidebar		Applications
+About Renku Explorer	ExplorerWindow		About Renku Explorer
+OK	FileOperations		OK
+Home	PathBar		Home
+Add to Favorites	FileView		Add to Favorites
+New folder	ExplorerWindow		New folder
+Show hidden files	FileView		Show hidden files
+Deleting…	FileOperations		Deleting…
+an item with that name exists already	FileView		an item with that name exists already
+copy	Utils		copy
+Quit	ExplorerWindow		Quit
+Copy path	FileView		Copy path
+Empty Trash…	Sidebar		Empty Trash…
+no application is set to open it	ExplorerWindow		no application is set to open it
+Modified	PreviewView		Modified
+%.1f MiB	Utils		%.1f MiB
+OK	ExplorerWindow		OK
+Icons	FileView		Icons
+Open	FileView		Open
+Sort by	FileView		Sort by
+Restore	FileView		Restore
+%.1f KiB	Utils		%.1f KiB
+Renku Explorer	System name		Renku Explorer
+Open in new tab	FileView		Open in new tab
+\"%s\" couldn't be unmounted: %s	ExplorerWindow		\"%s\" couldn't be unmounted: %s
+Copying 1 item…	FileOperations		Copying 1 item…
+Size	PreviewView		Size
+New tab	ExplorerWindow		New tab
+Cancel	ExplorerWindow		Cancel
+Name	FileView		Name
+Trash	ExplorerWindow		Trash
+Delete	ExplorerWindow		Delete
+%.1f GiB	Utils		%.1f GiB
+Cut	FileView		Cut
+Paste	FileView		Paste
+Favorites	Sidebar		Favorites
+New window	ExplorerWindow		New window
+Some items couldn't be handled. The first:	FileOperations		Some items couldn't be handled. The first:
+\"%s\": %s	FileOperations		\"%s\": %s
+Created	PreviewView		Created
+Empty Trash…	ExplorerWindow		Empty Trash…
+Icons	ExplorerWindow		Icons
+Restoring…	FileOperations		Restoring…
+Back	ExplorerWindow		Back
+Preview	ExplorerWindow		Preview
+Folder	ExplorerWindow		Folder
+The operation couldn't be started: %s	ExplorerWindow		The operation couldn't be started: %s
+An item couldn't be handled:	FileOperations		An item couldn't be handled:
+Date modified	FileView		Date modified
+Delete \"%s\" permanently?\n\nThis can't be undone.	ExplorerWindow		Delete \"%s\" permanently?\n\nThis can't be undone.
+Volumes	Sidebar		Volumes
+Kind	PreviewView		Kind
+New folder	FileView		New folder
+Trash	Sidebar		Trash
+Moving to Trash…	FileOperations		Moving to Trash…
+Trash	PathBar		Trash
+Close window	ExplorerWindow		Close window
+Delete %			Delete %
+Empty Trash…	FileView		Empty Trash…
+Size	FileView		Size
+Show hidden files	ExplorerWindow		Show hidden files
+1 byte	Utils		1 byte
+Emptying Trash…	FileOperations		Emptying Trash…

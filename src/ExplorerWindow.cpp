@@ -23,7 +23,6 @@
 #include <StringView.h>
 #include <TextControl.h>
 #include <Volume.h>
-#include <fs_volume.h>
 
 #include <algorithm>
 #include <string.h>
@@ -38,6 +37,13 @@
 #include "TabBar.h"
 #include "ToolButton.h"
 #include "Utils.h"
+
+
+// mount_server's protocol, as Haiku's private MountServer.h defines it
+static const char* kMountServerSignature
+	= "application/x-vnd.Haiku-mount_server";
+static const uint32 kUnmountVolume = 'umnt';
+	// "device_id": int32
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -735,7 +741,7 @@ ExplorerWindow::_UpdateStatus()
 	} else {
 		text.SetToFormat(count == 1 ? B_TRANSLATE("1 item")
 			: B_TRANSLATE("%" B_PRId32 " items"), count);
-		BVolume volume(fFileView->Folder().device);
+		BVolume volume(fFileView->FolderNode().device);
 		if (volume.InitCheck() == B_OK && volume.Capacity() > 0) {
 			BString space;
 			space.SetToFormat(B_TRANSLATE("%s free"),
@@ -759,11 +765,13 @@ ExplorerWindow::_UpdatePreview()
 	int32 selected = fFileView->CountSelected();
 	if (selected == 1) {
 		const FileEntry* entry = fFileView->FirstSelected();
-		fPreview->ShowEntry(entry->ref, fFileView->KindOf(entry));
+		fPreview->ShowEntry(entry->ref, fFileView->KindOf(entry),
+			entry->type.String(), entry->typeGuessed);
 	} else if (selected > 1)
 		fPreview->ShowSummary(selected, fFileView->SelectedSize());
 	else
-		fPreview->ShowEntry(fFileView->Folder(), B_TRANSLATE("Folder"));
+		fPreview->ShowEntry(fFileView->Folder(), B_TRANSLATE("Folder"), NULL,
+			false, Title());
 }
 
 
@@ -963,27 +971,30 @@ ExplorerWindow::_Drop(BMessage* message)
 void
 ExplorerWindow::_Unmount(dev_t device)
 {
-	BVolume volume(device);
-	BDirectory root;
-	BEntry rootEntry;
-	BPath path;
-	if (volume.InitCheck() != B_OK || volume.GetRootDirectory(&root) != B_OK
-		|| root.GetEntry(&rootEntry) != B_OK
-		|| rootEntry.GetPath(&path) != B_OK)
+	if (device < 0)
 		return;
 
+	// Leave the volume first. A volume root's ref carries the device of
+	// the volume it is mounted on, so compare the folders' own nodes.
 	for (size_t i = 0; i < fTabs.size(); i++) {
-		if (fTabs[i].folder.device == device)
+		BEntry entry(&fTabs[i].folder);
+		node_ref node;
+		if (entry.GetNodeRef(&node) == B_OK && node.device == device)
 			fTabs[i].folder = home_ref();
 	}
-	if (fFileView->Folder().device == device)
+	if (fFileView->FolderNode().device == device)
 		_Navigate(home_ref(), false);
 
-	status_t status = fs_unmount_volume(path.Path(), 0);
+	// Let mount_server unmount it, as Tracker does: it offers to force the
+	// unmount when the volume is busy and reports errors itself.
+	BMessage message(kUnmountVolume);
+	message.AddInt32("device_id", device);
+	status_t status = BMessenger(kMountServerSignature).SendMessage(&message);
 	if (status != B_OK) {
 		BString text;
-		text.SetToFormat(B_TRANSLATE("\"%s\" couldn't be unmounted: %s"),
-			path.Leaf(), strerror(status));
+		text.SetToFormat(
+			B_TRANSLATE("The volume couldn't be unmounted: %s"),
+			strerror(status));
 		(new BAlert(B_TRANSLATE("Renku Explorer"), text, B_TRANSLATE("OK"), NULL,
 			NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 	}

@@ -44,6 +44,10 @@ struct FileEntry {
 			off_t				size;
 			time_t				modified;
 			bool				isDirectory;
+			bool				typeGuessed;
+				// The type isn't stored, it comes from the name or contents
+			bool				hidden;
+				// Shown only with hidden files, like a volume's trash folder
 			bool				selected;
 			BBitmap*			smallIcon;
 			BBitmap*			largeIcon;
@@ -58,6 +62,10 @@ public:
 
 			status_t			SetFolder(const entry_ref& folder);
 			const entry_ref&	Folder() const { return fFolder; }
+			const node_ref&		FolderNode() const { return fFolderNode; }
+									// A volume root's ref has the device of
+									// the volume it is mounted on, this has
+									// its own
 			void				Reload();
 
 			void				SetMode(view_mode mode);

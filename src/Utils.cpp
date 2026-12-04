@@ -11,6 +11,8 @@
 #include <Directory.h>
 #include <FindDirectory.h>
 #include <Font.h>
+#include <MimeType.h>
+#include <NodeInfo.h>
 #include <Path.h>
 #include <Volume.h>
 
@@ -182,4 +184,34 @@ Utils::RefPath(const entry_ref& ref)
 {
 	BPath path(&ref);
 	return BString(path.InitCheck() == B_OK ? path.Path() : ref.name);
+}
+
+
+status_t
+Utils::GetIcon(const entry_ref& ref, const char* type, bool typeGuessed,
+	BBitmap* icon, icon_size size)
+{
+	if (!typeGuessed && BNodeInfo::GetTrackerIcon(&ref, icon, size) == B_OK)
+		return B_OK;
+
+	BMimeType mimeType(type != NULL && type[0] != '\0' ? type
+		: B_FILE_MIME_TYPE);
+	if (mimeType.GetIcon(icon, size) == B_OK)
+		return B_OK;
+
+	char signature[B_MIME_TYPE_LENGTH];
+	if (mimeType.GetPreferredApp(signature) == B_OK) {
+		BMimeType app(signature);
+		if (app.GetIconForType(mimeType.Type(), icon, size) == B_OK)
+			return B_OK;
+	}
+
+	BMimeType superType;
+	if (mimeType.GetSupertype(&superType) == B_OK
+		&& superType.GetIcon(icon, size) == B_OK)
+		return B_OK;
+
+	if (typeGuessed)
+		return BNodeInfo::GetTrackerIcon(&ref, icon, size);
+	return B_ENTRY_NOT_FOUND;
 }

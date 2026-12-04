@@ -98,12 +98,13 @@ PreviewView::~PreviewView()
 
 
 void
-PreviewView::ShowEntry(const entry_ref& ref, const char* kind)
+PreviewView::ShowEntry(const entry_ref& ref, const char* kind,
+	const char* knownType, bool typeGuessed, const char* name)
 {
 	_Reset();
 	fRef = ref;
 	fHasRef = true;
-	fName = ref.name;
+	fName = name != NULL ? name : ref.name;
 	fKind = kind;
 
 	BEntry entry(&ref, true);
@@ -126,21 +127,31 @@ PreviewView::ShowEntry(const entry_ref& ref, const char* kind)
 	if (path.InitCheck() == B_OK && path.GetParent(&parent) == B_OK)
 		fLocation = parent.Path();
 
+	BString type(knownType);
+	if (knownType == NULL) {
+		BNode node(&ref);
+		BNodeInfo info(&node);
+		char typeBuffer[B_MIME_TYPE_LENGTH];
+		if (info.InitCheck() == B_OK && info.GetType(typeBuffer) == B_OK)
+			type = typeBuffer;
+		else if (!S_ISDIR(st.st_mode)) {
+			// Files copied from other systems often have no type
+			BMimeType mimeType;
+			if (BMimeType::GuessMimeType(&ref, &mimeType) == B_OK) {
+				type = mimeType.Type();
+				typeGuessed = true;
+			}
+		}
+	}
+
 	int32 size = (int32)ceilf(96 * Utils::Scale());
 	fIcon = new(std::nothrow) BBitmap(BRect(0, 0, size - 1, size - 1),
 		B_RGBA32);
-	if (fIcon != NULL
-		&& BNodeInfo::GetTrackerIcon(&ref, fIcon, (icon_size)size) != B_OK) {
+	if (fIcon != NULL && Utils::GetIcon(ref, type.String(), typeGuessed,
+			fIcon, (icon_size)size) != B_OK) {
 		delete fIcon;
 		fIcon = NULL;
 	}
-
-	BNode node(&ref);
-	BNodeInfo info(&node);
-	char typeBuffer[B_MIME_TYPE_LENGTH];
-	BString type;
-	if (info.InitCheck() == B_OK && info.GetType(typeBuffer) == B_OK)
-		type = typeBuffer;
 
 	if (!S_ISDIR(st.st_mode) && type.StartsWith("image/")
 		&& st.st_size <= kMaxThumbnailFileSize) {

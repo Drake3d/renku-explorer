@@ -7,9 +7,11 @@
 
 
 #include <Entry.h>
+#include <Mime.h>
 #include <String.h>
 
 
+class BBitmap;
 class BDirectory;
 
 
@@ -36,6 +38,11 @@ bool		IsSameOrInside(const entry_ref& ref, const entry_ref& folder);
 	// Whether ref is folder itself or anything below it
 
 BString		RefPath(const entry_ref& ref);
+
+status_t	GetIcon(const entry_ref& ref, const char* type, bool typeGuessed,
+				BBitmap* icon, icon_size size);
+	// The entry's own icon, or one for its type; an entry whose type was
+	// only guessed from its name or contents gets the type's icon first
 
 }	// namespace Utils
 

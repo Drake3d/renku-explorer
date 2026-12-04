@@ -24,7 +24,13 @@ public:
 	virtual						~PreviewView();
 
 			void				ShowEntry(const entry_ref& ref,
-									const char* kind);
+									const char* kind,
+									const char* type = NULL,
+									bool typeGuessed = false,
+									const char* name = NULL);
+									// type is the entry's MIME type when the
+									// caller already knows it; name replaces
+									// the entry's name in the title
 			void				ShowSummary(int32 count, off_t size);
 			void				Clear();
 

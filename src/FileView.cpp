@@ -18,6 +18,7 @@
 #include <PopUpMenu.h>
 #include <ScrollBar.h>
 #include <TextView.h>
+#include <Volume.h>
 #include <Window.h>
 
 #include <algorithm>
@@ -152,6 +153,8 @@ FileEntry::FileEntry()
 	size(0),
 	modified(0),
 	isDirectory(false),
+	typeGuessed(false),
+	hidden(false),
 	selected(false),
 	smallIcon(NULL),
 	largeIcon(NULL)
@@ -216,6 +219,9 @@ FileView::SetFolder(const entry_ref& folder)
 		return status;
 
 	_FinishRename(false);
+	// _Load() keeps the selection by name, which only a reload should do
+	_DeselectAll();
+	fFocus = fAnchor = -1;
 	fFolder = resolved;
 	entry.GetNodeRef(&fFolderNode);
 	fFilter = "";
@@ -891,6 +897,15 @@ FileView::_Load()
 
 	_Clear();
 
+	// Like Tracker, hide the trash folder at a volume's root
+	bool isVolumeRoot = false;
+	BVolume volume(fFolderNode.device);
+	BDirectory root;
+	node_ref rootNode;
+	if (volume.InitCheck() == B_OK && volume.GetRootDirectory(&root) == B_OK
+		&& root.GetNodeRef(&rootNode) == B_OK)
+		isVolumeRoot = rootNode == fFolderNode;
+
 	BDirectory directory(&fFolder);
 	entry_ref ref;
 	while (directory.GetNextRef(&ref) == B_OK) {
@@ -921,10 +936,14 @@ FileView::_Load()
 				entry->type = kDirectoryType;
 			else {
 				BMimeType mimeType;
-				if (BMimeType::GuessMimeType(&ref, &mimeType) == B_OK)
+				if (BMimeType::GuessMimeType(&ref, &mimeType) == B_OK) {
 					entry->type = mimeType.Type();
+					entry->typeGuessed = true;
+				}
 			}
 		}
+		entry->hidden = isVolumeRoot && entry->isDirectory
+			&& Utils::IsTrash(ref);
 
 		fEntries.push_back(entry);
 	}
@@ -1002,7 +1021,8 @@ FileView::_Rebuild()
 	fVisible.clear();
 	for (size_t i = 0; i < fEntries.size(); i++) {
 		FileEntry* entry = fEntries[i];
-		bool visible = (fShowHidden || entry->name.ByteAt(0) != '.')
+		bool visible = (fShowHidden
+				|| (entry->name.ByteAt(0) != '.' && !entry->hidden))
 			&& (fFilter.Length() == 0 || entry->name.IFindFirst(fFilter) >= 0);
 		if (visible)
 			fVisible.push_back(entry);
@@ -1494,15 +1514,10 @@ FileView::_Icon(FileEntry* entry, bool large)
 		B_RGBA32);
 	if (icon == NULL)
 		return NULL;
-	if (BNodeInfo::GetTrackerIcon(&entry->ref, icon, (icon_size)size)
-			!= B_OK) {
-		// A generic icon for its type
-		BMimeType type(entry->type.Length() > 0 ? entry->type.String()
-			: B_FILE_MIME_TYPE);
-		if (type.GetIcon(icon, (icon_size)size) != B_OK) {
-			delete icon;
-			icon = NULL;
-		}
+	if (Utils::GetIcon(entry->ref, entry->type.String(), entry->typeGuessed,
+			icon, (icon_size)size) != B_OK) {
+		delete icon;
+		icon = NULL;
 	}
 	return icon;
 }

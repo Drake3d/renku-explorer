@@ -13,7 +13,7 @@ resource app_version {
 	minor  = 0,
 
 	variety = B_APPV_ALPHA,
-	internal = 1,
+	internal = 2,
 
 	short_info = "Renku Explorer",
 	long_info  = "Renku Explorer ©2026 RenkuOS contributors"

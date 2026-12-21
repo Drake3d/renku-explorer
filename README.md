@@ -7,6 +7,8 @@ A modern file explorer for RenkuOS: one window with a sidebar, tabs,
 breadcrumbs, search, icon and list views, and a preview of the selected file.
 It runs alongside Tracker, which keeps the desktop.
 
+![Renku Kura showing a folder of pictures, with a preview of the selected one](docs/screenshots/pictures-preview.png)
+
 - **Sidebar**: Home, Desktop, Applications, your favorite folders, the Trash
   and every mounted volume. Drop folders below the items to add them to the
   favorites; right-click one to remove it. Right-click a volume to unmount it,
@@ -36,6 +38,26 @@ It runs alongside Tracker, which keeps the desktop.
 
 The view, the sort order, the window's size and position and the favorites are
 kept in `~/config/settings/Renku Kura`.
+
+## Screenshots
+
+| Icon view | Tabs and text preview | Search |
+|---|---|---|
+| ![The Applications folder in the icon view](docs/screenshots/icon-view.png) | ![Two tabs, with a text file's start shown in the preview](docs/screenshots/tabs-text-preview.png) | ![Typing "media" filters the folder to two apps](docs/screenshots/search.png) |
+
+## Installing
+
+Download the `.hpkg` from the
+[latest release](https://github.com/Drake3d/renku-kura/releases), then in
+Terminal:
+
+```sh
+pkgman install -H renku_kura-*.hpkg
+```
+
+`-H` installs it for your user, in `~/config/packages`, and replaces Renku
+Explorer if you had an alpha of it. Renku Kura then appears in Deskbar's
+Applications menu. To remove it: `pkgman uninstall renku_kura`.
 
 ## Building
 

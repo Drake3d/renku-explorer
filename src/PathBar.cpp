@@ -234,6 +234,7 @@ PathBar::FrameResized(float width, float height)
 	if (fTextControl != NULL)
 		fTextControl->ResizeTo(width, height);
 	_Layout();
+	Invalidate();
 }
 
 

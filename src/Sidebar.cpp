@@ -44,7 +44,8 @@ Sidebar::Sidebar()
 	:
 	BView("sidebar", B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	fHover(-1),
-	fDropTarget(-1)
+	fDropTarget(-1),
+	fLayoutWidth(-1)
 {
 	SetViewColor(sidebar_color());
 	_Rebuild();
@@ -93,6 +94,10 @@ Sidebar::DetachedFromWindow()
 void
 Sidebar::Draw(BRect updateRect)
 {
+	// The update for a new size can come before FrameResized()
+	if (Bounds().Width() != fLayoutWidth)
+		_Layout();
+
 	float scale = Utils::Scale();
 	rgb_color background = sidebar_color();
 	rgb_color text = ui_color(B_PANEL_TEXT_COLOR);
@@ -169,6 +174,7 @@ Sidebar::FrameResized(float width, float height)
 {
 	BView::FrameResized(width, height);
 	_Layout();
+	Invalidate();
 }
 
 
@@ -393,6 +399,7 @@ Sidebar::_Layout()
 	float headerHeight = ceilf(row * 1.1f);
 
 	BRect bounds = Bounds();
+	fLayoutWidth = bounds.Width();
 	float y = 6 * scale;
 	for (size_t i = 0; i < fItems.size(); i++) {
 		float itemHeight = fItems[i].kind == ITEM_HEADER ? headerHeight : row;

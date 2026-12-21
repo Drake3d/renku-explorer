@@ -162,6 +162,41 @@ Utils::IsInTrash(const entry_ref& ref)
 
 
 bool
+Utils::IsVolumeRoot(const node_ref& node)
+{
+	BVolume volume(node.device);
+	BDirectory root;
+	node_ref rootNode;
+	return volume.InitCheck() == B_OK && volume.GetRootDirectory(&root) == B_OK
+		&& root.GetNodeRef(&rootNode) == B_OK && rootNode == node;
+}
+
+
+int32
+Utils::CountItems(const entry_ref& folder, bool showHidden)
+{
+	BDirectory directory(&folder);
+	if (directory.InitCheck() != B_OK)
+		return 0;
+	if (showHidden)
+		return directory.CountEntries();
+
+	node_ref node;
+	bool isVolumeRoot = directory.GetNodeRef(&node) == B_OK
+		&& IsVolumeRoot(node);
+
+	int32 count = 0;
+	entry_ref ref;
+	while (directory.GetNextRef(&ref) == B_OK) {
+		if (ref.name[0] == '.' || (isVolumeRoot && IsTrash(ref)))
+			continue;
+		count++;
+	}
+	return count;
+}
+
+
+bool
 Utils::IsSameOrInside(const entry_ref& ref, const entry_ref& folder)
 {
 	if (ref.device != folder.device)

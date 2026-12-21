@@ -148,6 +148,7 @@ ExplorerWindow::ExplorerWindow(BRect frame, const entry_ref& folder)
 
 	// Restore the view as it was left
 	fFileView->SetShowHidden(Settings::Bool("show hidden", false));
+	fPreview->SetShowHidden(fFileView->ShowHidden());
 	fFileView->SetSort(Settings::Int("sort column", SORT_NAME),
 		Settings::Bool("sort ascending", true));
 	_SetMode(Settings::Int("view mode", VIEW_GRID));
@@ -290,7 +291,9 @@ ExplorerWindow::MessageReceived(BMessage* message)
 			break;
 		case MSG_TOGGLE_HIDDEN:
 			fFileView->SetShowHidden(!fFileView->ShowHidden());
+			fPreview->SetShowHidden(fFileView->ShowHidden());
 			Settings::SetBool("show hidden", fFileView->ShowHidden());
+			_UpdatePreview();
 			break;
 
 		case MSG_SORT_BY:

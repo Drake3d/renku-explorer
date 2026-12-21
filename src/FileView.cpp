@@ -12,6 +12,7 @@
 #include <ControlLook.h>
 #include <Directory.h>
 #include <MenuItem.h>
+#include <MessageRunner.h>
 #include <MimeType.h>
 #include <NodeInfo.h>
 #include <NodeMonitor.h>
@@ -38,7 +39,15 @@
 
 
 static const uint32 kMsgReload = 'rlod';
+static const uint32 kMsgStatChanged = 'stch';
 static const uint32 kMsgRenameDone = 'rndn';
+
+// Every file being written reports each change: show them at most this often
+static const bigtime_t kStatUpdateDelay = 250000;
+
+// The folder's entries and, for its children, their sizes and dates
+static const uint32 kWatchFlags = B_WATCH_DIRECTORY | B_WATCH_NAME
+	| B_WATCH_CHILDREN | B_WATCH_STAT | B_WATCH_INTERIM_STAT;
 static const bigtime_t kTypeAheadTimeout = 1000000;
 static const char* kDirectoryType = "application/x-vnd.Be-directory";
 
@@ -150,6 +159,7 @@ private:
 
 FileEntry::FileEntry()
 	:
+	node(0),
 	size(0),
 	modified(0),
 	isDirectory(false),
@@ -230,8 +240,7 @@ FileView::SetFolder(const entry_ref& folder)
 	if (fWatching)
 		stop_watching(this);
 	fWatching = Looper() != NULL
-		&& watch_node(&fFolderNode, B_WATCH_DIRECTORY | B_WATCH_NAME, this)
-			== B_OK;
+		&& watch_node(&fFolderNode, kWatchFlags, this) == B_OK;
 
 	_Load();
 	ScrollTo(0, 0);
@@ -495,8 +504,7 @@ FileView::AttachedToWindow()
 {
 	BView::AttachedToWindow();
 	if (!fWatching && fFolderNode.node != 0) {
-		fWatching = watch_node(&fFolderNode,
-			B_WATCH_DIRECTORY | B_WATCH_NAME, this) == B_OK;
+		fWatching = watch_node(&fFolderNode, kWatchFlags, this) == B_OK;
 	}
 	_UpdateScrollBar();
 }
@@ -846,6 +854,10 @@ FileView::MessageReceived(BMessage* message)
 			_Load();
 			break;
 
+		case kMsgStatChanged:
+			_UpdateStats();
+			break;
+
 		// Command-X, C, V and A go to the focus view
 		case B_CUT:
 			Window()->PostMessage(MSG_CUT);
@@ -898,13 +910,7 @@ FileView::_Load()
 	_Clear();
 
 	// Like Tracker, hide the trash folder at a volume's root
-	bool isVolumeRoot = false;
-	BVolume volume(fFolderNode.device);
-	BDirectory root;
-	node_ref rootNode;
-	if (volume.InitCheck() == B_OK && volume.GetRootDirectory(&root) == B_OK
-		&& root.GetNodeRef(&rootNode) == B_OK)
-		isVolumeRoot = rootNode == fFolderNode;
+	bool isVolumeRoot = Utils::IsVolumeRoot(fFolderNode);
 
 	BDirectory directory(&fFolder);
 	entry_ref ref;
@@ -915,12 +921,14 @@ FileView::_Load()
 		entry->ref = ref;
 		entry->name = ref.name;
 
-		struct stat st;
-		BEntry traversed(&ref, true);
-		if (traversed.GetStat(&st) != B_OK) {
-			// A broken link
-			BEntry link(&ref, false);
-			link.GetStat(&st);
+		// A link shows its target's size and dates, or its own if broken
+		struct stat st = {};
+		BEntry(&ref, false).GetStat(&st);
+		entry->node = st.st_ino;
+		if (S_ISLNK(st.st_mode)) {
+			struct stat target;
+			if (BEntry(&ref, true).GetStat(&target) == B_OK)
+				st = target;
 		}
 		entry->isDirectory = S_ISDIR(st.st_mode);
 		entry->size = st.st_size;
@@ -1125,6 +1133,19 @@ FileView::_HandleNodeMonitor(BMessage* message)
 		return;
 	}
 
+	if (opcode == B_STAT_CHANGED && !aboutFolder
+		&& device == fFolderNode.device) {
+		// A file being written: show its new size and date soon
+		bool first = fStatChanged.empty();
+		fStatChanged.insert(node);
+		if (first) {
+			BMessage update(kMsgStatChanged);
+			BMessageRunner::StartSending(BMessenger(this), &update,
+				kStatUpdateDelay, 1);
+		}
+		return;
+	}
+
 	if (opcode == B_ENTRY_CREATED || opcode == B_ENTRY_REMOVED
 		|| opcode == B_ENTRY_MOVED) {
 		// Changes come in bursts: reload once for each
@@ -1133,6 +1154,35 @@ FileView::_HandleNodeMonitor(BMessage* message)
 			BMessenger(this).SendMessage(kMsgReload);
 		}
 	}
+}
+
+
+void
+FileView::_UpdateStats()
+{
+	bool selectedChanged = false;
+	bool changed = false;
+	for (size_t i = 0; i < fEntries.size(); i++) {
+		FileEntry* entry = fEntries[i];
+		if (fStatChanged.find(entry->node) == fStatChanged.end())
+			continue;
+
+		struct stat st;
+		if (BEntry(&entry->ref, true).GetStat(&st) != B_OK
+			|| (st.st_size == entry->size && st.st_mtime == entry->modified))
+			continue;
+		entry->size = st.st_size;
+		entry->modified = st.st_mtime;
+		changed = true;
+		if (entry->selected)
+			selectedChanged = true;
+	}
+	fStatChanged.clear();
+
+	if (changed)
+		Invalidate();
+	if (selectedChanged)
+		_SelectionChanged();
 }
 
 

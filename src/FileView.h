@@ -11,6 +11,7 @@
 #include <String.h>
 #include <View.h>
 
+#include <set>
 #include <vector>
 
 
@@ -39,6 +40,8 @@ struct FileEntry {
 								~FileEntry();
 
 			entry_ref			ref;
+			ino_t				node;
+				// The entry's own node, not a link's target
 			BString				name;
 			BString				type;
 			off_t				size;
@@ -118,6 +121,7 @@ private:
 			void				_Sort();
 			void				_UpdateScrollBar();
 			void				_HandleNodeMonitor(BMessage* message);
+			void				_UpdateStats();
 			void				_SelectionChanged();
 
 			float				_RowHeight() const;
@@ -154,6 +158,8 @@ private:
 			node_ref			fFolderNode;
 			bool				fWatching;
 			bool				fReloadPending;
+			std::set<ino_t>		fStatChanged;
+				// Entries whose size or dates changed, updated together
 
 			std::vector<FileEntry*> fEntries;
 			std::vector<FileEntry*> fVisible;

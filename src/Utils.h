@@ -8,6 +8,7 @@
 
 #include <Entry.h>
 #include <Mime.h>
+#include <Node.h>
 #include <String.h>
 
 
@@ -33,6 +34,11 @@ status_t	TrashDirectory(dev_t device, BDirectory& _directory,
 bool		IsTrash(const entry_ref& ref);
 bool		IsInTrash(const entry_ref& ref);
 	// Whether the entry is directly in a trash folder
+
+bool		IsVolumeRoot(const node_ref& node);
+int32		CountItems(const entry_ref& folder, bool showHidden);
+	// The entries the file list shows: without names starting with a dot
+	// and, at a volume's root, its trash folder, unless hidden ones show
 
 bool		IsSameOrInside(const entry_ref& ref, const entry_ref& folder);
 	// Whether ref is folder itself or anything below it

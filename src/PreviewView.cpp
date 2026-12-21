@@ -71,6 +71,7 @@ PreviewView::PreviewView()
 	:
 	BView("preview", B_WILL_DRAW | B_FRAME_EVENTS | B_FULL_UPDATE_ON_RESIZE),
 	fHasRef(false),
+	fShowHidden(false),
 	fIcon(NULL),
 	fThumbnail(NULL),
 	fGeneration(0)
@@ -113,8 +114,9 @@ PreviewView::ShowEntry(const entry_ref& ref, const char* kind,
 		if (!S_ISDIR(st.st_mode))
 			fSize = Utils::FormatSize(st.st_size);
 		else {
-			BDirectory directory(&entry);
-			int32 count = directory.CountEntries();
+			entry_ref folder;
+			entry.GetRef(&folder);
+			int32 count = Utils::CountItems(folder, fShowHidden);
 			fSize.SetToFormat(count == 1 ? B_TRANSLATE("1 item")
 				: B_TRANSLATE("%" B_PRId32 " items"), count);
 		}
@@ -291,8 +293,8 @@ PreviewView::Draw(BRect updateRect)
 	_DrawLine(B_TRANSLATE("Kind"), fKind, y);
 	if (fSize.Length() > 0)
 		_DrawLine(B_TRANSLATE("Size"), fSize, y);
-	_DrawLine(B_TRANSLATE("Modified"), fModified, y);
-	_DrawLine(B_TRANSLATE("Created"), fCreated, y);
+	_DrawLine(B_TRANSLATE("Modified"), fModified, y, true);
+	_DrawLine(B_TRANSLATE("Created"), fCreated, y, true);
 	_DrawLine(B_TRANSLATE("Where"), fLocation, y);
 }
 
@@ -392,13 +394,58 @@ PreviewView::_InfoBottom()
 	float pictureSize = std::min(Bounds().Width() - 28 * scale, 200 * scale);
 	if (fThumbnail == NULL)
 		pictureSize = std::min(pictureSize, 96 * scale);
+	// Dates too long for the line take a second one
+	int32 lines = 5;
+	BString first, second;
+	if (_SplitValue(fModified, first, second))
+		lines++;
+	if (_SplitValue(fCreated, first, second))
+		lines++;
 	return 14 * scale + pictureSize + 12 * scale + line * 2
-		+ 5 * (line + 4 * scale) + line;
+		+ lines * (line + 4 * scale) + line;
+}
+
+
+float
+PreviewView::_LabelWidth()
+{
+	float labelWidth = 0;
+	const char* labels[] = { B_TRANSLATE("Kind"), B_TRANSLATE("Size"),
+		B_TRANSLATE("Modified"), B_TRANSLATE("Created"), B_TRANSLATE("Where") };
+	for (size_t i = 0; i < sizeof(labels) / sizeof(labels[0]); i++)
+		labelWidth = std::max(labelWidth, be_plain_font->StringWidth(labels[i]));
+	return labelWidth + 10 * Utils::Scale();
+}
+
+
+bool
+PreviewView::_SplitValue(const BString& value, BString& first,
+	BString& second)
+{
+	// A value too wide for its line breaks after its last comma or space,
+	// so a date keeps whole its date and its time
+	float width = Bounds().Width() - 28 * Utils::Scale() - _LabelWidth();
+	if (value.Length() == 0 || be_plain_font->StringWidth(value) <= width)
+		return false;
+
+	int32 split = value.FindLast(", ");
+	int32 skip = 2;
+	if (split < 0) {
+		split = value.FindLast(' ');
+		skip = 1;
+	}
+	if (split <= 0)
+		return false;
+
+	value.CopyInto(first, 0, split);
+	value.CopyInto(second, split + skip, value.Length() - split - skip);
+	return true;
 }
 
 
 void
-PreviewView::_DrawLine(const char* label, const char* value, float& y)
+PreviewView::_DrawLine(const char* label, const char* value, float& y,
+	bool wrap)
 {
 	if (value == NULL || value[0] == '\0')
 		return;
@@ -411,12 +458,7 @@ PreviewView::_DrawLine(const char* label, const char* value, float& y)
 	float line = ceilf(height.ascent + height.descent + height.leading);
 	y += line + 4 * scale;
 
-	float labelWidth = 0;
-	const char* labels[] = { B_TRANSLATE("Kind"), B_TRANSLATE("Size"),
-		B_TRANSLATE("Modified"), B_TRANSLATE("Created"), B_TRANSLATE("Where") };
-	for (size_t i = 0; i < sizeof(labels) / sizeof(labels[0]); i++)
-		labelWidth = std::max(labelWidth, StringWidth(labels[i]));
-	labelWidth += 10 * scale;
+	float labelWidth = _LabelWidth();
 	SetHighColor(tint_color(ui_color(B_PANEL_BACKGROUND_COLOR),
 		B_DARKEN_3_TINT));
 	BString labelText(label);
@@ -424,8 +466,22 @@ PreviewView::_DrawLine(const char* label, const char* value, float& y)
 	DrawString(labelText.String(), BPoint(padding, y));
 
 	SetHighColor(ui_color(B_PANEL_TEXT_COLOR));
+	float width = bounds.Width() - 2 * padding - labelWidth;
 	BString valueText(value);
-	TruncateString(&valueText, B_TRUNCATE_MIDDLE,
-		bounds.Width() - 2 * padding - labelWidth);
+	BString first, second;
+	if (wrap && _SplitValue(valueText, first, second)) {
+		TruncateString(&first, B_TRUNCATE_END, width);
+		DrawString(first.String(), BPoint(padding + labelWidth, y));
+		y += line;
+		valueText = second;
+	}
+	TruncateString(&valueText, B_TRUNCATE_MIDDLE, width);
 	DrawString(valueText.String(), BPoint(padding + labelWidth, y));
+}
+
+
+void
+PreviewView::SetShowHidden(bool show)
+{
+	fShowHidden = show;
 }

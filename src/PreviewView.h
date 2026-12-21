@@ -32,6 +32,9 @@ public:
 									// caller already knows it; name replaces
 									// the entry's name in the title
 			void				ShowSummary(int32 count, off_t size);
+			void				SetShowHidden(bool show);
+									// Whether folder sizes count hidden
+									// entries, as the file list shows them
 			void				Clear();
 
 	virtual	void				Draw(BRect updateRect);
@@ -44,11 +47,16 @@ private:
 			void				_Reset();
 			void				_LayoutText();
 			float				_InfoBottom();
+			float				_LabelWidth();
+			bool				_SplitValue(const BString& value,
+									BString& first, BString& second);
 			void				_DrawLine(const char* label,
-									const char* value, float& y);
+									const char* value, float& y,
+									bool wrap = false);
 
 			entry_ref			fRef;
 			bool				fHasRef;
+			bool				fShowHidden;
 			BString				fName;
 			BString				fKind;
 			BString				fSize;

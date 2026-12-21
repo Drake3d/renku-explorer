@@ -66,6 +66,8 @@ private:
 			entry_ref			fCurrent;
 			int32				fHover;
 			int32				fDropTarget;
+			float				fLayoutWidth;
+				// The width the items were laid out for
 };
 
 

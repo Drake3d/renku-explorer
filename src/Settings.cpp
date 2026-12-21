@@ -17,19 +17,21 @@
 #include <string.h>
 
 
-static const char* kSettingsName = "Renku Explorer";
+static const char* kSettingsName = "Renku Kura";
+static const char* kOldSettingsName = "Renku Explorer";
+	// The name up to 0.1.0 alpha 2, read if there are no settings yet
 
 static BLocker sLock("settings");
 static BMessage sSettings;
 
 
 static status_t
-settings_path(BPath& path)
+settings_path(BPath& path, const char* name = kSettingsName)
 {
 	status_t status = find_directory(B_USER_SETTINGS_DIRECTORY, &path);
 	if (status != B_OK)
 		return status;
-	return path.Append(kSettingsName);
+	return path.Append(name);
 }
 
 
@@ -41,6 +43,8 @@ Settings::Load()
 	if (settings_path(path) != B_OK)
 		return;
 	BFile file(path.Path(), B_READ_ONLY);
+	if (file.InitCheck() != B_OK && settings_path(path, kOldSettingsName) == B_OK)
+		file.SetTo(path.Path(), B_READ_ONLY);
 	if (file.InitCheck() != B_OK || sSettings.Unflatten(&file) != B_OK)
 		sSettings.MakeEmpty();
 }

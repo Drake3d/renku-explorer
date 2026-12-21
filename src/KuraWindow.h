@@ -2,8 +2,8 @@
  * Copyright 2026, RenkuOS contributors.
  * SPDX-License-Identifier: MIT
  */
-#ifndef EXPLORER_WINDOW_H
-#define EXPLORER_WINDOW_H
+#ifndef KURA_WINDOW_H
+#define KURA_WINDOW_H
 
 
 #include <Entry.h>
@@ -24,11 +24,11 @@ class TabBar;
 class ToolButton;
 
 
-class ExplorerWindow : public BWindow {
+class KuraWindow : public BWindow {
 public:
-								ExplorerWindow(BRect frame,
+								KuraWindow(BRect frame,
 									const entry_ref& folder);
-	virtual						~ExplorerWindow();
+	virtual						~KuraWindow();
 
 			void				AddTab(const entry_ref& folder,
 									bool select);
@@ -93,4 +93,4 @@ private:
 };
 
 
-#endif	// EXPLORER_WINDOW_H
+#endif	// KURA_WINDOW_H

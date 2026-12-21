@@ -4,7 +4,7 @@
  */
 
 
-#include "ExplorerWindow.h"
+#include "KuraWindow.h"
 
 #include <Alert.h>
 #include <Application.h>
@@ -47,7 +47,7 @@ static const uint32 kUnmountVolume = 'umnt';
 
 
 #undef B_TRANSLATION_CONTEXT
-#define B_TRANSLATION_CONTEXT "ExplorerWindow"
+#define B_TRANSLATION_CONTEXT "KuraWindow"
 
 
 static entry_ref
@@ -61,9 +61,9 @@ home_ref()
 }
 
 
-ExplorerWindow::ExplorerWindow(BRect frame, const entry_ref& folder)
+KuraWindow::KuraWindow(BRect frame, const entry_ref& folder)
 	:
-	BWindow(frame, B_TRANSLATE_SYSTEM_NAME("Renku Explorer"), B_DOCUMENT_WINDOW,
+	BWindow(frame, B_TRANSLATE_SYSTEM_NAME("Renku Kura"), B_DOCUMENT_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS),
 	fCurrentTab(-1),
 	fOperations(0)
@@ -188,13 +188,13 @@ ExplorerWindow::ExplorerWindow(BRect frame, const entry_ref& folder)
 }
 
 
-ExplorerWindow::~ExplorerWindow()
+KuraWindow::~KuraWindow()
 {
 }
 
 
 void
-ExplorerWindow::AddTab(const entry_ref& folder, bool select)
+KuraWindow::AddTab(const entry_ref& folder, bool select)
 {
 	Tab tab;
 	tab.folder = folder;
@@ -207,7 +207,7 @@ ExplorerWindow::AddTab(const entry_ref& folder, bool select)
 
 
 void
-ExplorerWindow::SelectName(const char* name)
+KuraWindow::SelectName(const char* name)
 {
 	BMessage names;
 	names.AddString("name", name);
@@ -216,7 +216,7 @@ ExplorerWindow::SelectName(const char* name)
 
 
 void
-ExplorerWindow::MessageReceived(BMessage* message)
+KuraWindow::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
 		case MSG_GO_BACK:
@@ -402,7 +402,7 @@ ExplorerWindow::MessageReceived(BMessage* message)
 				BString text;
 				text.SetToFormat(B_TRANSLATE("The folder couldn't be "
 					"created: %s"), strerror(status));
-				(new BAlert(B_TRANSLATE("Renku Explorer"), text, B_TRANSLATE("OK"),
+				(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"),
 					NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(NULL);
 				break;
 			}
@@ -492,7 +492,7 @@ ExplorerWindow::MessageReceived(BMessage* message)
 
 
 bool
-ExplorerWindow::QuitRequested()
+KuraWindow::QuitRequested()
 {
 	_SaveSettings();
 	be_app->PostMessage(MSG_WINDOW_CLOSED);
@@ -504,7 +504,7 @@ ExplorerWindow::QuitRequested()
 
 
 void
-ExplorerWindow::_Navigate(const entry_ref& folder, bool addToHistory)
+KuraWindow::_Navigate(const entry_ref& folder, bool addToHistory)
 {
 	Tab& tab = fTabs[fCurrentTab];
 	BEntry entry(&folder, true);
@@ -546,7 +546,7 @@ ExplorerWindow::_Navigate(const entry_ref& folder, bool addToHistory)
 
 
 void
-ExplorerWindow::_GoBack()
+KuraWindow::_GoBack()
 {
 	Tab& tab = fTabs[fCurrentTab];
 	while (!tab.back.empty()) {
@@ -563,7 +563,7 @@ ExplorerWindow::_GoBack()
 
 
 void
-ExplorerWindow::_GoForward()
+KuraWindow::_GoForward()
 {
 	Tab& tab = fTabs[fCurrentTab];
 	while (!tab.forward.empty()) {
@@ -580,7 +580,7 @@ ExplorerWindow::_GoForward()
 
 
 void
-ExplorerWindow::_GoParent()
+KuraWindow::_GoParent()
 {
 	BEntry entry(&fTabs[fCurrentTab].folder);
 	BEntry parent;
@@ -591,7 +591,7 @@ ExplorerWindow::_GoParent()
 
 
 void
-ExplorerWindow::_GoToPath(const char* path)
+KuraWindow::_GoToPath(const char* path)
 {
 	BEntry entry(path, true);
 	entry_ref ref;
@@ -614,13 +614,13 @@ ExplorerWindow::_GoToPath(const char* path)
 	BString text;
 	text.SetToFormat(B_TRANSLATE("There's no folder or file at \"%s\"."),
 		path);
-	(new BAlert(B_TRANSLATE("Renku Explorer"), text, B_TRANSLATE("OK"), NULL, NULL,
+	(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL, NULL,
 		B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 }
 
 
 void
-ExplorerWindow::_OpenSelection(bool inTabs)
+KuraWindow::_OpenSelection(bool inTabs)
 {
 	BMessage refs;
 	fFileView->GetSelectedRefs(refs);
@@ -652,7 +652,7 @@ ExplorerWindow::_OpenSelection(bool inTabs)
 				ref.name, status == B_LAUNCH_FAILED_NO_PREFERRED_APP
 					? B_TRANSLATE("no application is set to open it")
 					: strerror(status));
-			(new BAlert(B_TRANSLATE("Renku Explorer"), text, B_TRANSLATE("OK"), NULL,
+			(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL,
 				NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 		}
 	}
@@ -660,7 +660,7 @@ ExplorerWindow::_OpenSelection(bool inTabs)
 
 
 void
-ExplorerWindow::_SelectTab(int32 index)
+KuraWindow::_SelectTab(int32 index)
 {
 	if (index < 0 || index >= (int32)fTabs.size() || index == fCurrentTab)
 		return;
@@ -675,7 +675,7 @@ ExplorerWindow::_SelectTab(int32 index)
 
 
 void
-ExplorerWindow::_CloseTab(int32 index)
+KuraWindow::_CloseTab(int32 index)
 {
 	if (index < 0 || index >= (int32)fTabs.size())
 		return;
@@ -698,7 +698,7 @@ ExplorerWindow::_CloseTab(int32 index)
 
 
 void
-ExplorerWindow::_FolderLoaded()
+KuraWindow::_FolderLoaded()
 {
 	if (fCurrentTab < 0)
 		return;
@@ -729,7 +729,7 @@ ExplorerWindow::_FolderLoaded()
 
 
 void
-ExplorerWindow::_UpdateStatus()
+KuraWindow::_UpdateStatus()
 {
 	BString text;
 	int32 count = fFileView->CountVisible();
@@ -760,7 +760,7 @@ ExplorerWindow::_UpdateStatus()
 
 
 void
-ExplorerWindow::_UpdatePreview()
+KuraWindow::_UpdatePreview()
 {
 	if (fPreview->IsHidden(fPreview))
 		return;
@@ -779,7 +779,7 @@ ExplorerWindow::_UpdatePreview()
 
 
 void
-ExplorerWindow::_UpdateTabBar()
+KuraWindow::_UpdateTabBar()
 {
 	bool show = fTabs.size() > 1;
 	if (show && fTabBar->IsHidden(fTabBar))
@@ -790,7 +790,7 @@ ExplorerWindow::_UpdateTabBar()
 
 
 void
-ExplorerWindow::_SetMode(int32 mode)
+KuraWindow::_SetMode(int32 mode)
 {
 	if (mode != VIEW_GRID && mode != VIEW_LIST)
 		mode = VIEW_GRID;
@@ -807,7 +807,7 @@ ExplorerWindow::_SetMode(int32 mode)
 
 
 void
-ExplorerWindow::_TogglePreview()
+KuraWindow::_TogglePreview()
 {
 	bool show = fPreview->IsHidden(fPreview);
 	if (show) {
@@ -821,7 +821,7 @@ ExplorerWindow::_TogglePreview()
 
 
 void
-ExplorerWindow::_ShowMenu()
+KuraWindow::_ShowMenu()
 {
 	BPopUpMenu* menu = new BPopUpMenu("menu", false, false);
 	menu->AddItem(new BMenuItem(B_TRANSLATE("New window"),
@@ -846,7 +846,7 @@ ExplorerWindow::_ShowMenu()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Empty Trash" B_UTF8_ELLIPSIS),
 		new BMessage(MSG_EMPTY_TRASH)));
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem(B_TRANSLATE("About Renku Explorer"),
+	menu->AddItem(new BMenuItem(B_TRANSLATE("About Renku Kura"),
 		new BMessage(MSG_ABOUT)));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Close window"),
 		new BMessage(B_QUIT_REQUESTED)));
@@ -865,7 +865,7 @@ ExplorerWindow::_ShowMenu()
 
 
 void
-ExplorerWindow::_StartOperation(int32 type, const BMessage& refs,
+KuraWindow::_StartOperation(int32 type, const BMessage& refs,
 	const entry_ref* target)
 {
 	status_t status = FileOperations::Start(
@@ -875,14 +875,14 @@ ExplorerWindow::_StartOperation(int32 type, const BMessage& refs,
 		BString text;
 		text.SetToFormat(B_TRANSLATE("The operation couldn't be started: %s"),
 			strerror(status));
-		(new BAlert(B_TRANSLATE("Renku Explorer"), text, B_TRANSLATE("OK"), NULL,
+		(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL,
 			NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(NULL);
 	}
 }
 
 
 void
-ExplorerWindow::_DeleteSelection()
+KuraWindow::_DeleteSelection()
 {
 	BMessage refs;
 	fFileView->GetSelectedRefs(refs);
@@ -908,7 +908,7 @@ ExplorerWindow::_DeleteSelection()
 
 
 void
-ExplorerWindow::_EmptyTrash()
+KuraWindow::_EmptyTrash()
 {
 	BAlert* alert = new BAlert(B_TRANSLATE("Empty Trash"),
 		B_TRANSLATE("Permanently delete everything in the Trash?\n\n"
@@ -924,7 +924,7 @@ ExplorerWindow::_EmptyTrash()
 
 
 void
-ExplorerWindow::_Paste()
+KuraWindow::_Paste()
 {
 	BMessage refs;
 	bool cut;
@@ -941,7 +941,7 @@ ExplorerWindow::_Paste()
 
 
 void
-ExplorerWindow::_Drop(BMessage* message)
+KuraWindow::_Drop(BMessage* message)
 {
 	entry_ref target;
 	if (message->FindRef("target", &target) != B_OK)
@@ -972,7 +972,7 @@ ExplorerWindow::_Drop(BMessage* message)
 
 
 void
-ExplorerWindow::_Unmount(dev_t device)
+KuraWindow::_Unmount(dev_t device)
 {
 	if (device < 0)
 		return;
@@ -998,14 +998,14 @@ ExplorerWindow::_Unmount(dev_t device)
 		text.SetToFormat(
 			B_TRANSLATE("The volume couldn't be unmounted: %s"),
 			strerror(status));
-		(new BAlert(B_TRANSLATE("Renku Explorer"), text, B_TRANSLATE("OK"), NULL,
+		(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL,
 			NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 	}
 }
 
 
 void
-ExplorerWindow::_SaveSettings()
+KuraWindow::_SaveSettings()
 {
 	Settings::SetFrame(Frame());
 	Settings::SetInt("view mode", fFileView->Mode());

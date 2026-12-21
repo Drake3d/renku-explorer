@@ -485,7 +485,7 @@ RunOperation(void* data)
 			? B_TRANSLATE("An item couldn't be handled:")
 			: B_TRANSLATE("Some items couldn't be handled. The first:"));
 		text << "\n\n" << operation->firstError;
-		BAlert* alert = new BAlert(B_TRANSLATE("Renku Explorer"), text,
+		BAlert* alert = new BAlert(B_TRANSLATE("Renku Kura"), text,
 			B_TRANSLATE("OK"), NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
 		alert->Go();
 	}

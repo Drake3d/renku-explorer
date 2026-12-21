@@ -1,4 +1,7 @@
-# Renku Explorer
+# Renku Kura
+
+*Kura* (蔵) is Japanese for a storehouse. Up to 0.1.0 alpha 2 it was called
+Renku Explorer; it keeps the settings from that name.
 
 A modern file explorer for RenkuOS: one window with a sidebar, tabs,
 breadcrumbs, search, icon and list views, and a preview of the selected file.
@@ -32,7 +35,7 @@ It runs alongside Tracker, which keeps the desktop.
   them too.
 
 The view, the sort order, the window's size and position and the favorites are
-kept in `~/config/settings/Renku Explorer`.
+kept in `~/config/settings/Renku Kura`.
 
 ## Building
 
@@ -44,9 +47,9 @@ make
 ```
 
 On another host with a RenkuOS build tree (set `RENKU_SOURCE`, default
-`../Source`), `./build.sh` cross-compiles `objects/RenkuExplorer`, `./build.sh package`
-also makes `objects/renku_explorer-*.hpkg`, and `./build.sh catkeys` updates
-`locales/RenkuExplorer/en.catkeys`. `./test-in-vm.sh` builds it, installs it in the
+`../Source`), `./build.sh` cross-compiles `objects/RenkuKura`, `./build.sh package`
+also makes `objects/renku_kura-*.hpkg`, and `./build.sh catkeys` updates
+`locales/RenkuKura/en.catkeys`. `./test-in-vm.sh` builds it, installs it in the
 RenkuOS VM to open at login, and starts the VM.
 
 The icon is drawn in code by `resources/icons/make_icon.py`.

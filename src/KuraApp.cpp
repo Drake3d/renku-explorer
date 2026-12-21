@@ -11,19 +11,19 @@
 #include <Path.h>
 #include <Screen.h>
 
-#include "ExplorerWindow.h"
+#include "KuraWindow.h"
 #include "Messages.h"
 #include "Settings.h"
 #include "Utils.h"
 
 
 #undef B_TRANSLATION_CONTEXT
-#define B_TRANSLATION_CONTEXT "ExplorerApp"
+#define B_TRANSLATION_CONTEXT "KuraApp"
 
 
-class ExplorerApp : public BApplication {
+class KuraApp : public BApplication {
 public:
-	ExplorerApp()
+	KuraApp()
 		:
 		BApplication(APP_SIGNATURE),
 		fWindowCount(0)
@@ -72,7 +72,7 @@ public:
 	virtual void AboutRequested()
 	{
 		BAboutWindow* about = new BAboutWindow(
-			B_TRANSLATE_SYSTEM_NAME("Renku Explorer"), APP_SIGNATURE);
+			B_TRANSLATE_SYSTEM_NAME("Renku Kura"), APP_SIGNATURE);
 		about->AddDescription(B_TRANSLATE("Browse and organize your files: "
 			"a sidebar of places and volumes, tabs, breadcrumbs, search, "
 			"icon and list views, and a preview of the selected file."));
@@ -104,7 +104,7 @@ public:
 
 			case MSG_FAVORITES_CHANGED:
 				for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
-					if (dynamic_cast<ExplorerWindow*>(window) != NULL)
+					if (dynamic_cast<KuraWindow*>(window) != NULL)
 						window->PostMessage(MSG_FAVORITES_CHANGED);
 				}
 				break;
@@ -138,7 +138,7 @@ private:
 			|| frame.top < screen.top + 30 * scale)
 			frame.OffsetTo(60, 60);
 
-		ExplorerWindow* window = new ExplorerWindow(frame, folder);
+		KuraWindow* window = new KuraWindow(frame, folder);
 		if (select != NULL && window->Lock()) {
 			window->SelectName(select);
 			window->Unlock();
@@ -154,7 +154,7 @@ private:
 int
 main()
 {
-	ExplorerApp app;
+	KuraApp app;
 	app.Run();
 	return 0;
 }

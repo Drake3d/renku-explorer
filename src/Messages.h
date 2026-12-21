@@ -9,11 +9,11 @@
 #include <SupportDefs.h>
 
 
-#define APP_SIGNATURE "application/x-vnd.Renku-Explorer"
+#define APP_SIGNATURE "application/x-vnd.Renku-Kura"
 
 
 enum {
-	// Navigation, handled by ExplorerWindow
+	// Navigation, handled by KuraWindow
 	MSG_GO_BACK				= 'gbck',
 	MSG_GO_FORWARD			= 'gfwd',
 	MSG_GO_PARENT			= 'gpar',

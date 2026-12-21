@@ -1,0 +1,107 @@
+1	english	x-vnd.Renku-Kura	3174620876
+Copy	FileView		Copy
+Enclosing folder	KuraWindow		Enclosing folder
+Kind	FileView		Kind
+Permanently delete everything in the Trash?\n\nThis can't be undone.	KuraWindow		Permanently delete everything in the Trash?\n\nThis can't be undone.
+Trash	KuraWindow		Trash
+Where	PreviewView		Where
+\"%s\" couldn't be renamed to \"%s\": %s	FileView		\"%s\" couldn't be renamed to \"%s\": %s
+Close window	KuraWindow		Close window
+This folder is empty	FileView		This folder is empty
+New window	KuraWindow		New window
+Unknown	FileView		Unknown
+Go to path…	KuraWindow		Go to path…
+The folder couldn't be created: %s	KuraWindow		The folder couldn't be created: %s
+No items match \"%s\"	FileView		No items match \"%s\"
+List	KuraWindow		List
+%s free	KuraWindow		%s free
+Delete permanently…	FileView		Delete permanently…
+%			%
+Open in new tab	Sidebar		Open in new tab
+Rename	FileView		Rename
+Preview	KuraWindow		Preview
+Home	KuraWindow		Home
+OK	FileView		OK
+New folder	FileOperations		New folder
+Unmount	Sidebar		Unmount
+Copying %			Copying %
+Folder	FileView		Folder
+Desktop	Sidebar		Desktop
+%.1f TiB	Utils		%.1f TiB
+1 item	PreviewView		1 item
+List	FileView		List
+Remove from Favorites	Sidebar		Remove from Favorites
+Moving 1 item…	FileOperations		Moving 1 item…
+Moving %			Moving %
+Folder	KuraWindow		Folder
+Move to Trash	FileView		Move to Trash
+Home	Sidebar		Home
+Search this folder (Command-F)	KuraWindow		Search this folder (Command-F)
+Applications	Sidebar		Applications
+OK	FileOperations		OK
+Home	PathBar		Home
+OK	KuraWindow		OK
+Add to Favorites	FileView		Add to Favorites
+Back	KuraWindow		Back
+1 item	KuraWindow		1 item
+Quit	KuraWindow		Quit
+Renku Kura	KuraWindow		Renku Kura
+Show hidden files	FileView		Show hidden files
+Forward	KuraWindow		Forward
+Deleting…	FileOperations		Deleting…
+an item with that name exists already	FileView		an item with that name exists already
+There's no folder or file at \"%s\".	KuraWindow		There's no folder or file at \"%s\".
+The volume couldn't be unmounted: %s	KuraWindow		The volume couldn't be unmounted: %s
+copy	Utils		copy
+Show hidden files	KuraWindow		Show hidden files
+Copy path	FileView		Copy path
+Empty Trash…	Sidebar		Empty Trash…
+The operation couldn't be started: %s	KuraWindow		The operation couldn't be started: %s
+Show preview	KuraWindow		Show preview
+Modified	PreviewView		Modified
+%.1f MiB	Utils		%.1f MiB
+Cancel	KuraWindow		Cancel
+Icons	FileView		Icons
+Open	FileView		Open
+Sort by	FileView		Sort by
+About Renku Kura	KuraWindow		About Renku Kura
+Restore	FileView		Restore
+%.1f KiB	Utils		%.1f KiB
+More	KuraWindow		More
+Open in new tab	FileView		Open in new tab
+Copying 1 item…	FileOperations		Copying 1 item…
+Size	PreviewView		Size
+Delete	KuraWindow		Delete
+Renku Kura	System name		Renku Kura
+Name	FileView		Name
+%.1f GiB	Utils		%.1f GiB
+Cut	FileView		Cut
+no application is set to open it	KuraWindow		no application is set to open it
+Paste	FileView		Paste
+Favorites	Sidebar		Favorites
+Some items couldn't be handled. The first:	FileOperations		Some items couldn't be handled. The first:
+\"%s\": %s	FileOperations		\"%s\": %s
+Created	PreviewView		Created
+Renku Kura	FileOperations		Renku Kura
+New folder	KuraWindow		New folder
+Restoring…	FileOperations		Restoring…
+Icons	KuraWindow		Icons
+Empty Trash	KuraWindow		Empty Trash
+An item couldn't be handled:	FileOperations		An item couldn't be handled:
+Empty Trash…	KuraWindow		Empty Trash…
+Date modified	FileView		Date modified
+Delete \"%s\" permanently?\n\nThis can't be undone.	KuraWindow		Delete \"%s\" permanently?\n\nThis can't be undone.
+Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.	KuraApp		Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.
+Volumes	Sidebar		Volumes
+Kind	PreviewView		Kind
+New folder	FileView		New folder
+Trash	Sidebar		Trash
+Moving to Trash…	FileOperations		Moving to Trash…
+\"%s\" couldn't be opened: %s	KuraWindow		\"%s\" couldn't be opened: %s
+New tab	KuraWindow		New tab
+Trash	PathBar		Trash
+Delete %			Delete %
+Empty Trash…	FileView		Empty Trash…
+Size	FileView		Size
+1 byte	Utils		1 byte
+Emptying Trash…	FileOperations		Emptying Trash…

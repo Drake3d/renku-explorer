@@ -1,10 +1,10 @@
 ## SPDX-License-Identifier: MIT
-## Builds Renku Tansu on RenkuOS itself with the makefile-engine: run `make`.
+## Builds RenkuOS Tansu on RenkuOS itself with the makefile-engine: run `make`.
 ## ./install.sh builds and installs it.
 
-NAME = RenkuTansu
+NAME = RenkuOSTansu
 TYPE = APP
-APP_MIME_SIG = application/x-vnd.Renku-Tansu
+APP_MIME_SIG = application/x-vnd.RenkuOS-Tansu
 
 SRCS = \
 	src/TansuApp.cpp \
@@ -18,7 +18,7 @@ SRCS = \
 	src/TabBar.cpp \
 	src/ToolButton.cpp \
 	src/Utils.cpp
-RDEFS = resources/RenkuTansu.rdef
+RDEFS = resources/RenkuOSTansu.rdef
 
 LOCAL_INCLUDE_PATHS = src
 

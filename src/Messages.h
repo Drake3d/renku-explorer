@@ -9,7 +9,7 @@
 #include <SupportDefs.h>
 
 
-#define APP_SIGNATURE "application/x-vnd.Renku-Tansu"
+#define APP_SIGNATURE "application/x-vnd.RenkuOS-Tansu"
 
 
 enum {

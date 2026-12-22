@@ -17,8 +17,9 @@
 #include <string.h>
 
 
-static const char* kSettingsName = "Renku Tansu";
-static const char* kOldSettingsNames[] = { "Renku Kura", "Renku Explorer" };
+static const char* kSettingsName = "RenkuOS Tansu";
+static const char* kOldSettingsNames[] = { "Renku Tansu", "Renku Kura",
+	"Renku Explorer" };
 	// The app's earlier names, newest first
 	// The name up to 0.1.0 alpha 2, read if there are no settings yet
 

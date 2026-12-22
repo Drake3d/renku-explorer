@@ -79,7 +79,7 @@ public:
 	virtual void AboutRequested()
 	{
 		BAboutWindow* about = new BAboutWindow(
-			B_TRANSLATE_SYSTEM_NAME("Renku Tansu"), APP_SIGNATURE);
+			B_TRANSLATE_SYSTEM_NAME("RenkuOS Tansu"), APP_SIGNATURE);
 		about->AddDescription(B_TRANSLATE("Browse and organize your files: "
 			"a sidebar of places and volumes, tabs, breadcrumbs, search, "
 			"icon and list views, and a preview of the selected file."));

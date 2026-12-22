@@ -1,13 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 #
-# Cross-compiles Renku Tansu for RenkuOS x86_64 from a host with a
+# Cross-compiles RenkuOS Tansu for RenkuOS x86_64 from a host with a
 # RenkuOS build tree. Set RENKU_SOURCE to the tree (default: ../Source).
 #
-#   ./build.sh            builds objects/RenkuTansu and its catalogs in
+#   ./build.sh            builds objects/RenkuOSTansu and its catalogs in
 #                         objects/catalogs
-#   ./build.sh package    also packages it: objects/renku_tansu-*.hpkg
-#   ./build.sh catkeys    updates locales/RenkuTansu/en.catkeys from the
+#   ./build.sh package    also packages it: objects/renkuos_tansu-*.hpkg
+#   ./build.sh catkeys    updates locales/RenkuOSTansu/en.catkeys from the
 #                         sources
 #   ./build.sh clean
 #
@@ -75,16 +75,16 @@ compile()
 }
 
 if [ "$1" = catkeys ]; then
-	pre="$OUT/RenkuTansu.pre"
+	pre="$OUT/RenkuOSTansu.pre"
 	: > "$pre"
 	for source in $SOURCES; do
 		$CXX $CXXFLAGS $INCLUDES -E -DB_COLLECTING_CATKEYS "src/$source.cpp" \
 			>> "$pre"
 	done
-	mkdir -p locales/RenkuTansu
-	echo "CATKEYS locales/RenkuTansu/en.catkeys"
-	"$HOST_TOOLS/locale/collectcatkeys" -w -s x-vnd.Renku-Tansu \
-		-o locales/RenkuTansu/en.catkeys "$pre"
+	mkdir -p locales/RenkuOSTansu
+	echo "CATKEYS locales/RenkuOSTansu/en.catkeys"
+	"$HOST_TOOLS/locale/collectcatkeys" -w -s x-vnd.RenkuOS-Tansu \
+		-o locales/RenkuOSTansu/en.catkeys "$pre"
 	rm -f "$pre"
 	exit 0
 fi
@@ -94,49 +94,49 @@ for source in $SOURCES; do
 	objects="$objects $(compile $source)"
 done
 
-echo "LINK RenkuTansu"
-$CXX -o "$OUT/RenkuTansu" -nostdlib -Wl,--no-undefined -L"$OUT/lib" \
+echo "LINK RenkuOSTansu"
+$CXX -o "$OUT/RenkuOSTansu" -nostdlib -Wl,--no-undefined -L"$OUT/lib" \
 	-L"$DEVELOP/lib" \
 	"$DEVELOP/lib/crti.o" "$($CXX -print-file-name=crtbeginS.o)" \
 	"$DEVELOP/lib/start_dyn.o" "$DEVELOP/lib/init_term_dyn.o" \
 	$objects -lbe -ltranslation -llocalestub -lstdc++ -lgcc_s -lroot \
 	"$($CXX -print-file-name=crtendS.o)" "$DEVELOP/lib/crtn.o"
 
-echo "RC resources/RenkuTansu.rdef"
-"$HOST_TOOLS/rc/rc" -o "$OUT/RenkuTansu.rsrc" resources/RenkuTansu.rdef
-"$HOST_TOOLS/xres" -o "$OUT/RenkuTansu" "$OUT/RenkuTansu.rsrc"
+echo "RC resources/RenkuOSTansu.rdef"
+"$HOST_TOOLS/rc/rc" -o "$OUT/RenkuOSTansu.rsrc" resources/RenkuOSTansu.rdef
+"$HOST_TOOLS/xres" -o "$OUT/RenkuOSTansu" "$OUT/RenkuOSTansu.rsrc"
 "$HOST_TOOLS/mimeset" -f --mimedb "$GEN/objects/common/data/mime_db/mime_db" \
-	"$OUT/RenkuTansu"
+	"$OUT/RenkuOSTansu"
 
 rm -rf "$OUT/catalogs"
-mkdir -p "$OUT/catalogs/x-vnd.Renku-Tansu"
-for keys in locales/RenkuTansu/*.catkeys; do
+mkdir -p "$OUT/catalogs/x-vnd.RenkuOS-Tansu"
+for keys in locales/RenkuOSTansu/*.catkeys; do
 	[ -e "$keys" ] || continue
 	language=$(basename "$keys" .catkeys)
-	echo "CATALOG x-vnd.Renku-Tansu/$language.catalog"
-	"$HOST_TOOLS/locale/linkcatkeys" -l "$language" -s x-vnd.Renku-Tansu \
-		-o "$OUT/catalogs/x-vnd.Renku-Tansu/$language.catalog" "$keys"
+	echo "CATALOG x-vnd.RenkuOS-Tansu/$language.catalog"
+	"$HOST_TOOLS/locale/linkcatkeys" -l "$language" -s x-vnd.RenkuOS-Tansu \
+		-o "$OUT/catalogs/x-vnd.RenkuOS-Tansu/$language.catalog" "$keys"
 done
 
-echo "Built $OUT/RenkuTansu"
+echo "Built $OUT/RenkuOSTansu"
 
 [ "$1" = package ] || exit 0
 
-# The package, laid out as it's installed: Renku Tansu in apps, linked into
+# The package, laid out as it's installed: RenkuOS Tansu in apps, linked into
 # Deskbar's Applications menu, and its catalogs.
 read VERSION REVISION < packaging/VERSION
 STAGE="$OUT/package"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/apps" "$STAGE/data/deskbar/menu/Applications"
-cp -p "$OUT/RenkuTansu" "$STAGE/apps/Renku Tansu"
-ln -s "../../../../apps/Renku Tansu" \
-	"$STAGE/data/deskbar/menu/Applications/Renku Tansu"
+cp -p "$OUT/RenkuOSTansu" "$STAGE/apps/RenkuOS Tansu"
+ln -s "../../../../apps/RenkuOS Tansu" \
+	"$STAGE/data/deskbar/menu/Applications/RenkuOS Tansu"
 mkdir -p "$STAGE/data/locale"
 cp -R "$OUT/catalogs" "$STAGE/data/locale/catalogs"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@REVISION@/$REVISION/g" \
-	packaging/renku_tansu.PackageInfo > "$STAGE/.PackageInfo"
+	packaging/renkuos_tansu.PackageInfo > "$STAGE/.PackageInfo"
 
-PACKAGE="$OUT/renku_tansu-$VERSION-$REVISION-x86_64.hpkg"
+PACKAGE="$OUT/renkuos_tansu-$VERSION-$REVISION-x86_64.hpkg"
 rm -f "$PACKAGE"
 echo "PACKAGE $(basename "$PACKAGE")"
 "$HOST_TOOLS/package/package" create -C "$STAGE" "$PACKAGE"

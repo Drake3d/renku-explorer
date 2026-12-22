@@ -1,4 +1,4 @@
-1	english	x-vnd.Renku-Tansu	1723479542
+1	english	x-vnd.RenkuOS-Tansu	4083030430
 Copy	FileView		Copy
 Empty Trash…	TansuWindow		Empty Trash…
 Kind	FileView		Kind
@@ -10,7 +10,6 @@ no application is set to open it	TansuWindow		no application is set to open it
 Show hidden files	TansuWindow		Show hidden files
 Close window	TansuWindow		Close window
 Unknown	FileView		Unknown
-Renku Tansu	System name		Renku Tansu
 No items match \"%s\"	FileView		No items match \"%s\"
 Delete \"%s\" permanently?\n\nThis can't be undone.	TansuWindow		Delete \"%s\" permanently?\n\nThis can't be undone.
 The operation couldn't be started: %s	TansuWindow		The operation couldn't be started: %s
@@ -18,6 +17,7 @@ Show preview	TansuWindow		Show preview
 A disk is mounted there, so it was left alone	FileOperations		A disk is mounted there, so it was left alone
 %			%
 Delete permanently…	FileView		Delete permanently…
+About RenkuOS Tansu	TansuWindow		About RenkuOS Tansu
 New window	TansuWindow		New window
 Open in new tab	Sidebar		Open in new tab
 Rename	FileView		Rename
@@ -25,17 +25,15 @@ Cancel	TansuWindow		Cancel
 OK	FileView		OK
 New folder	FileOperations		New folder
 Unmount	Sidebar		Unmount
-Renku Tansu	FileOperations		Renku Tansu
 Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.	TansuApp		Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.
 Copying %			Copying %
 Folder	FileView		Folder
-Renku Tansu	TansuWindow		Renku Tansu
 Desktop	Sidebar		Desktop
 %.1f TiB	Utils		%.1f TiB
 1 item	PreviewView		1 item
-About Renku Tansu	TansuWindow		About Renku Tansu
 Remove from Favorites	Sidebar		Remove from Favorites
 List	FileView		List
+RenkuOS Tansu	System name		RenkuOS Tansu
 Moving 1 item…	FileOperations		Moving 1 item…
 Go to path…	TansuWindow		Go to path…
 The folder couldn't be created: %s	TansuWindow		The folder couldn't be created: %s
@@ -61,6 +59,7 @@ Copy path	FileView		Copy path
 Modified	PreviewView		Modified
 %.1f MiB	Utils		%.1f MiB
 Search this folder (Command-F)	TansuWindow		Search this folder (Command-F)
+RenkuOS Tansu	TansuWindow		RenkuOS Tansu
 Icons	FileView		Icons
 Open	FileView		Open
 Sort by	FileView		Sort by
@@ -74,6 +73,7 @@ OK	TansuWindow		OK
 Stop and quit	TansuWindow		Stop and quit
 New folder	TansuWindow		New folder
 Name	FileView		Name
+RenkuOS Tansu	FileOperations		RenkuOS Tansu
 Back	TansuWindow		Back
 %.1f GiB	Utils		%.1f GiB
 Cut	FileView		Cut

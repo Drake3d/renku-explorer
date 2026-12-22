@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 #
-# Draws the Renku Tansu icon in the RenkuOS style: a tansu, the Japanese
+# Draws the RenkuOS Tansu icon in the RenkuOS style: a tansu, the Japanese
 # chest of drawers the app is named after, in navy lacquer with metal pulls
 # and the logo's orange dot as the lock of its middle drawer, seen a little
-# from above like the other RenkuOS icons. Writes RenkuTansu.hvif next to
-# this script and the icon resource in ../RenkuTansu.rdef.
+# from above like the other RenkuOS icons. Writes RenkuOSTansu.hvif next to
+# this script and the icon resource in ../RenkuOSTansu.rdef.
 #
 #   make_icon.py
 #
@@ -107,11 +107,11 @@ END = "// END ICON\n"
 
 def main():
 	data = tansu().encode()
-	with open(os.path.join(HERE, "RenkuTansu.hvif"), "wb") as f:
+	with open(os.path.join(HERE, "RenkuOSTansu.hvif"), "wb") as f:
 		f.write(data)
-	print("Renku Tansu: %d bytes" % len(data))
+	print("RenkuOS Tansu: %d bytes" % len(data))
 
-	path = os.path.join(HERE, "..", "RenkuTansu.rdef")
+	path = os.path.join(HERE, "..", "RenkuOSTansu.rdef")
 	text = open(path).read()
 	block = BEGIN + "\nresource vector_icon {\n%s};\n" % rdef_hex(data) + END
 	if BEGIN in text:

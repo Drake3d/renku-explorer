@@ -1,13 +1,14 @@
-# Renku Kura
+# Renku Tansu
 
-*Kura* (蔵) is Japanese for a storehouse. Up to 0.1.0 alpha 2 it was called
-Renku Explorer; it keeps the settings from that name.
+*Tansu* (箪笥) is Japanese for a chest of drawers. It was called Renku Explorer
+up to 0.1.0 alpha 2 and Renku Kura up to alpha 4, and it keeps the settings
+from those names.
 
 A modern file explorer for RenkuOS: one window with a sidebar, tabs,
 breadcrumbs, search, icon and list views, and a preview of the selected file.
 It runs alongside Tracker, which keeps the desktop.
 
-![Renku Kura showing a folder of pictures, with a preview of the selected one](docs/screenshots/pictures-preview.png)
+![Renku Tansu showing a folder of pictures, with a preview of the selected one](docs/screenshots/pictures-preview.png)
 
 - **Sidebar**: Home, Desktop, Applications, your favorite folders, the Trash
   and every mounted volume. Drop folders below the items to add them to the
@@ -37,7 +38,7 @@ It runs alongside Tracker, which keeps the desktop.
   them too.
 
 The view, the sort order, the window's size and position and the favorites are
-kept in `~/config/settings/Renku Kura`.
+kept in `~/config/settings/Renku Tansu`.
 
 ## Screenshots
 
@@ -48,16 +49,16 @@ kept in `~/config/settings/Renku Kura`.
 ## Installing
 
 Download the `.hpkg` from the
-[latest release](https://github.com/Drake3d/renku-kura/releases), then in
+[latest release](https://github.com/Drake3d/renku-tansu/releases), then in
 Terminal:
 
 ```sh
-pkgman install -H renku_kura-*.hpkg
+pkgman install -H renku_tansu-*.hpkg
 ```
 
 `-H` installs it for your user, in `~/config/packages`, and replaces Renku
-Explorer if you had an alpha of it. Renku Kura then appears in Deskbar's
-Applications menu. To remove it: `pkgman uninstall renku_kura`.
+Kura or Renku Explorer if you had an alpha of either. Renku Tansu then appears in Deskbar's
+Applications menu. To remove it: `pkgman uninstall renku_tansu`.
 
 ## Building
 
@@ -69,9 +70,9 @@ make
 ```
 
 On another host with a RenkuOS build tree (set `RENKU_SOURCE`, default
-`../Source`), `./build.sh` cross-compiles `objects/RenkuKura`, `./build.sh package`
-also makes `objects/renku_kura-*.hpkg`, and `./build.sh catkeys` updates
-`locales/RenkuKura/en.catkeys`. `./test-in-vm.sh` builds it, installs it in the
+`../Source`), `./build.sh` cross-compiles `objects/RenkuTansu`, `./build.sh package`
+also makes `objects/renku_tansu-*.hpkg`, and `./build.sh catkeys` updates
+`locales/RenkuTansu/en.catkeys`. `./test-in-vm.sh` builds it, installs it in the
 RenkuOS VM to open at login, and starts the VM.
 
 The icon is drawn in code by `resources/icons/make_icon.py`.

@@ -11,19 +11,19 @@
 #include <Path.h>
 #include <Screen.h>
 
-#include "KuraWindow.h"
+#include "TansuWindow.h"
 #include "Messages.h"
 #include "Settings.h"
 #include "Utils.h"
 
 
 #undef B_TRANSLATION_CONTEXT
-#define B_TRANSLATION_CONTEXT "KuraApp"
+#define B_TRANSLATION_CONTEXT "TansuApp"
 
 
-class KuraApp : public BApplication {
+class TansuApp : public BApplication {
 public:
-	KuraApp()
+	TansuApp()
 		:
 		BApplication(APP_SIGNATURE),
 		fWindowCount(0)
@@ -65,7 +65,7 @@ public:
 
 	virtual bool QuitRequested()
 	{
-		if (!KuraWindow::ConfirmStopOperations())
+		if (!TansuWindow::ConfirmStopOperations())
 			return false;
 		return BApplication::QuitRequested();
 	}
@@ -79,7 +79,7 @@ public:
 	virtual void AboutRequested()
 	{
 		BAboutWindow* about = new BAboutWindow(
-			B_TRANSLATE_SYSTEM_NAME("Renku Kura"), APP_SIGNATURE);
+			B_TRANSLATE_SYSTEM_NAME("Renku Tansu"), APP_SIGNATURE);
 		about->AddDescription(B_TRANSLATE("Browse and organize your files: "
 			"a sidebar of places and volumes, tabs, breadcrumbs, search, "
 			"icon and list views, and a preview of the selected file."));
@@ -111,7 +111,7 @@ public:
 
 			case MSG_FAVORITES_CHANGED:
 				for (int32 i = 0; BWindow* window = WindowAt(i); i++) {
-					if (dynamic_cast<KuraWindow*>(window) != NULL)
+					if (dynamic_cast<TansuWindow*>(window) != NULL)
 						window->PostMessage(MSG_FAVORITES_CHANGED);
 				}
 				break;
@@ -145,7 +145,7 @@ private:
 			|| frame.top < screen.top + 30 * scale)
 			frame.OffsetTo(60, 60);
 
-		KuraWindow* window = new KuraWindow(frame, folder);
+		TansuWindow* window = new TansuWindow(frame, folder);
 		if (select != NULL && window->Lock()) {
 			window->SelectName(select);
 			window->Unlock();
@@ -161,7 +161,7 @@ private:
 int
 main()
 {
-	KuraApp app;
+	TansuApp app;
 	app.Run();
 	return 0;
 }

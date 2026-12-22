@@ -4,7 +4,7 @@
  */
 
 
-#include "KuraWindow.h"
+#include "TansuWindow.h"
 
 #include <Alert.h>
 #include <Application.h>
@@ -47,7 +47,7 @@ static const uint32 kUnmountVolume = 'umnt';
 
 
 #undef B_TRANSLATION_CONTEXT
-#define B_TRANSLATION_CONTEXT "KuraWindow"
+#define B_TRANSLATION_CONTEXT "TansuWindow"
 
 
 static entry_ref
@@ -61,16 +61,16 @@ home_ref()
 }
 
 
-int32 KuraWindow::sWindowCount = 0;
+int32 TansuWindow::sWindowCount = 0;
 
 
 /*static*/ bool
-KuraWindow::ConfirmStopOperations()
+TansuWindow::ConfirmStopOperations()
 {
 	if (FileOperations::CountRunning() == 0)
 		return true;
 
-	BAlert* alert = new BAlert(B_TRANSLATE("Renku Kura"),
+	BAlert* alert = new BAlert(B_TRANSLATE("Renku Tansu"),
 		B_TRANSLATE("Files are still being copied, moved or deleted. Quitting "
 			"stops that partway: the file being copied is left out, and the "
 			"items not reached yet stay where they are."),
@@ -85,9 +85,9 @@ KuraWindow::ConfirmStopOperations()
 }
 
 
-KuraWindow::KuraWindow(BRect frame, const entry_ref& folder)
+TansuWindow::TansuWindow(BRect frame, const entry_ref& folder)
 	:
-	BWindow(frame, B_TRANSLATE_SYSTEM_NAME("Renku Kura"), B_DOCUMENT_WINDOW,
+	BWindow(frame, B_TRANSLATE_SYSTEM_NAME("Renku Tansu"), B_DOCUMENT_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS),
 	fCurrentTab(-1),
 	fOperations(0),
@@ -215,14 +215,14 @@ KuraWindow::KuraWindow(BRect frame, const entry_ref& folder)
 }
 
 
-KuraWindow::~KuraWindow()
+TansuWindow::~TansuWindow()
 {
 	atomic_add(&sWindowCount, -1);
 }
 
 
 void
-KuraWindow::AddTab(const entry_ref& folder, bool select)
+TansuWindow::AddTab(const entry_ref& folder, bool select)
 {
 	Tab tab;
 	tab.folder = folder;
@@ -235,7 +235,7 @@ KuraWindow::AddTab(const entry_ref& folder, bool select)
 
 
 void
-KuraWindow::SelectName(const char* name)
+TansuWindow::SelectName(const char* name)
 {
 	BMessage names;
 	names.AddString("name", name);
@@ -244,7 +244,7 @@ KuraWindow::SelectName(const char* name)
 
 
 void
-KuraWindow::MessageReceived(BMessage* message)
+TansuWindow::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
 		case MSG_GO_BACK:
@@ -433,7 +433,7 @@ KuraWindow::MessageReceived(BMessage* message)
 				BString text;
 				text.SetToFormat(B_TRANSLATE("The folder couldn't be "
 					"created: %s"), strerror(status));
-				(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"),
+				(new BAlert(B_TRANSLATE("Renku Tansu"), text, B_TRANSLATE("OK"),
 					NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(NULL);
 				break;
 			}
@@ -522,7 +522,7 @@ KuraWindow::MessageReceived(BMessage* message)
 
 
 bool
-KuraWindow::QuitRequested()
+TansuWindow::QuitRequested()
 {
 	// Closing the last window quits
 	if (atomic_get(&sWindowCount) == 1 && !ConfirmStopOperations())
@@ -538,7 +538,7 @@ KuraWindow::QuitRequested()
 
 
 void
-KuraWindow::_Navigate(const entry_ref& folder, bool addToHistory)
+TansuWindow::_Navigate(const entry_ref& folder, bool addToHistory)
 {
 	Tab& tab = fTabs[fCurrentTab];
 	BEntry entry(&folder, true);
@@ -580,7 +580,7 @@ KuraWindow::_Navigate(const entry_ref& folder, bool addToHistory)
 
 
 void
-KuraWindow::_GoBack()
+TansuWindow::_GoBack()
 {
 	Tab& tab = fTabs[fCurrentTab];
 	while (!tab.back.empty()) {
@@ -597,7 +597,7 @@ KuraWindow::_GoBack()
 
 
 void
-KuraWindow::_GoForward()
+TansuWindow::_GoForward()
 {
 	Tab& tab = fTabs[fCurrentTab];
 	while (!tab.forward.empty()) {
@@ -614,7 +614,7 @@ KuraWindow::_GoForward()
 
 
 void
-KuraWindow::_GoParent()
+TansuWindow::_GoParent()
 {
 	BEntry entry(&fTabs[fCurrentTab].folder);
 	BEntry parent;
@@ -625,7 +625,7 @@ KuraWindow::_GoParent()
 
 
 void
-KuraWindow::_GoToPath(const char* path)
+TansuWindow::_GoToPath(const char* path)
 {
 	BEntry entry(path, true);
 	entry_ref ref;
@@ -648,13 +648,13 @@ KuraWindow::_GoToPath(const char* path)
 	BString text;
 	text.SetToFormat(B_TRANSLATE("There's no folder or file at \"%s\"."),
 		path);
-	(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL, NULL,
+	(new BAlert(B_TRANSLATE("Renku Tansu"), text, B_TRANSLATE("OK"), NULL, NULL,
 		B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 }
 
 
 void
-KuraWindow::_OpenSelection(bool inTabs)
+TansuWindow::_OpenSelection(bool inTabs)
 {
 	BMessage refs;
 	fFileView->GetSelectedRefs(refs);
@@ -686,7 +686,7 @@ KuraWindow::_OpenSelection(bool inTabs)
 				ref.name, status == B_LAUNCH_FAILED_NO_PREFERRED_APP
 					? B_TRANSLATE("no application is set to open it")
 					: strerror(status));
-			(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL,
+			(new BAlert(B_TRANSLATE("Renku Tansu"), text, B_TRANSLATE("OK"), NULL,
 				NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 		}
 	}
@@ -694,7 +694,7 @@ KuraWindow::_OpenSelection(bool inTabs)
 
 
 void
-KuraWindow::_SelectTab(int32 index)
+TansuWindow::_SelectTab(int32 index)
 {
 	if (index < 0 || index >= (int32)fTabs.size() || index == fCurrentTab)
 		return;
@@ -709,7 +709,7 @@ KuraWindow::_SelectTab(int32 index)
 
 
 void
-KuraWindow::_CloseTab(int32 index)
+TansuWindow::_CloseTab(int32 index)
 {
 	if (index < 0 || index >= (int32)fTabs.size())
 		return;
@@ -732,7 +732,7 @@ KuraWindow::_CloseTab(int32 index)
 
 
 void
-KuraWindow::_FolderLoaded()
+TansuWindow::_FolderLoaded()
 {
 	if (fCurrentTab < 0)
 		return;
@@ -763,7 +763,7 @@ KuraWindow::_FolderLoaded()
 
 
 void
-KuraWindow::_UpdateStatus()
+TansuWindow::_UpdateStatus()
 {
 	BString text;
 	int32 count = fFileView->CountVisible();
@@ -794,7 +794,7 @@ KuraWindow::_UpdateStatus()
 
 
 void
-KuraWindow::_UpdatePreview()
+TansuWindow::_UpdatePreview()
 {
 	fPreviewShowsRef = false;
 	if (fPreview->IsHidden(fPreview))
@@ -821,7 +821,7 @@ KuraWindow::_UpdatePreview()
 
 
 void
-KuraWindow::_FolderChanged()
+TansuWindow::_FolderChanged()
 {
 	_UpdateStatus();
 
@@ -841,7 +841,7 @@ KuraWindow::_FolderChanged()
 
 
 void
-KuraWindow::_UpdateTabBar()
+TansuWindow::_UpdateTabBar()
 {
 	bool show = fTabs.size() > 1;
 	if (show && fTabBar->IsHidden(fTabBar))
@@ -852,7 +852,7 @@ KuraWindow::_UpdateTabBar()
 
 
 void
-KuraWindow::_SetMode(int32 mode)
+TansuWindow::_SetMode(int32 mode)
 {
 	if (mode != VIEW_GRID && mode != VIEW_LIST)
 		mode = VIEW_GRID;
@@ -869,7 +869,7 @@ KuraWindow::_SetMode(int32 mode)
 
 
 void
-KuraWindow::_TogglePreview()
+TansuWindow::_TogglePreview()
 {
 	bool show = fPreview->IsHidden(fPreview);
 	if (show) {
@@ -883,7 +883,7 @@ KuraWindow::_TogglePreview()
 
 
 void
-KuraWindow::_ShowMenu()
+TansuWindow::_ShowMenu()
 {
 	BPopUpMenu* menu = new BPopUpMenu("menu", false, false);
 	menu->AddItem(new BMenuItem(B_TRANSLATE("New window"),
@@ -908,7 +908,7 @@ KuraWindow::_ShowMenu()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Empty Trash" B_UTF8_ELLIPSIS),
 		new BMessage(MSG_EMPTY_TRASH)));
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem(B_TRANSLATE("About Renku Kura"),
+	menu->AddItem(new BMenuItem(B_TRANSLATE("About Renku Tansu"),
 		new BMessage(MSG_ABOUT)));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Close window"),
 		new BMessage(B_QUIT_REQUESTED)));
@@ -927,7 +927,7 @@ KuraWindow::_ShowMenu()
 
 
 void
-KuraWindow::_StartOperation(int32 type, const BMessage& refs,
+TansuWindow::_StartOperation(int32 type, const BMessage& refs,
 	const entry_ref* target)
 {
 	status_t status = FileOperations::Start(
@@ -937,14 +937,14 @@ KuraWindow::_StartOperation(int32 type, const BMessage& refs,
 		BString text;
 		text.SetToFormat(B_TRANSLATE("The operation couldn't be started: %s"),
 			strerror(status));
-		(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL,
+		(new BAlert(B_TRANSLATE("Renku Tansu"), text, B_TRANSLATE("OK"), NULL,
 			NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(NULL);
 	}
 }
 
 
 void
-KuraWindow::_DeleteSelection()
+TansuWindow::_DeleteSelection()
 {
 	BMessage refs;
 	fFileView->GetSelectedRefs(refs);
@@ -970,7 +970,7 @@ KuraWindow::_DeleteSelection()
 
 
 void
-KuraWindow::_EmptyTrash()
+TansuWindow::_EmptyTrash()
 {
 	BAlert* alert = new BAlert(B_TRANSLATE("Empty Trash"),
 		B_TRANSLATE("Permanently delete everything in the Trash?\n\n"
@@ -986,7 +986,7 @@ KuraWindow::_EmptyTrash()
 
 
 void
-KuraWindow::_Paste()
+TansuWindow::_Paste()
 {
 	BMessage refs;
 	bool cut;
@@ -1003,7 +1003,7 @@ KuraWindow::_Paste()
 
 
 void
-KuraWindow::_Drop(BMessage* message)
+TansuWindow::_Drop(BMessage* message)
 {
 	entry_ref target;
 	if (message->FindRef("target", &target) != B_OK)
@@ -1040,7 +1040,7 @@ KuraWindow::_Drop(BMessage* message)
 
 
 void
-KuraWindow::_Unmount(dev_t device)
+TansuWindow::_Unmount(dev_t device)
 {
 	if (device < 0)
 		return;
@@ -1066,14 +1066,14 @@ KuraWindow::_Unmount(dev_t device)
 		text.SetToFormat(
 			B_TRANSLATE("The volume couldn't be unmounted: %s"),
 			strerror(status));
-		(new BAlert(B_TRANSLATE("Renku Kura"), text, B_TRANSLATE("OK"), NULL,
+		(new BAlert(B_TRANSLATE("Renku Tansu"), text, B_TRANSLATE("OK"), NULL,
 			NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 	}
 }
 
 
 void
-KuraWindow::_SaveSettings()
+TansuWindow::_SaveSettings()
 {
 	Settings::SetFrame(Frame());
 	Settings::SetInt("view mode", fFileView->Mode());

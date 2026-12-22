@@ -12,7 +12,7 @@
 #include <vector>
 
 
-// The settings all windows share, kept in ~/config/settings/Renku Kura
+// The settings all windows share, kept in ~/config/settings/Renku Tansu
 namespace Settings {
 
 void		Load();

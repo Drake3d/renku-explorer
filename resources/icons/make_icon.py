@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 #
-# Draws the Renku Kura icon in the RenkuOS style: an open navy folder with a
+# Draws the Renku Tansu icon in the RenkuOS style: an open navy folder with a
 # sheet of paper in it and the logo's orange dot on its front, seen at
-# a slight angle like the other RenkuOS icons. Writes RenkuKura.hvif next to
-# this script and the icon resource in ../RenkuKura.rdef.
+# a slight angle like the other RenkuOS icons. Writes RenkuTansu.hvif next to
+# this script and the icon resource in ../RenkuTansu.rdef.
 #
 #   make_icon.py
 #
@@ -75,11 +75,11 @@ END = "// END ICON\n"
 
 def main():
 	data = folder().encode()
-	with open(os.path.join(HERE, "RenkuKura.hvif"), "wb") as f:
+	with open(os.path.join(HERE, "RenkuTansu.hvif"), "wb") as f:
 		f.write(data)
-	print("Renku Kura: %d bytes" % len(data))
+	print("Renku Tansu: %d bytes" % len(data))
 
-	path = os.path.join(HERE, "..", "RenkuKura.rdef")
+	path = os.path.join(HERE, "..", "RenkuTansu.rdef")
 	text = open(path).read()
 	block = BEGIN + "\nresource vector_icon {\n%s};\n" % rdef_hex(data) + END
 	if BEGIN in text:

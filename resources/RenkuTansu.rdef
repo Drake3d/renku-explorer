@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-resource app_signature "application/x-vnd.Renku-Kura";
+resource app_signature "application/x-vnd.Renku-Tansu";
 
-resource app_name_catalog_entry "x-vnd.Renku-Kura:System name:Renku Kura";
+resource app_name_catalog_entry "x-vnd.Renku-Tansu:System name:Renku Tansu";
 
 resource app_version {
 	major  = 0,
@@ -15,8 +15,8 @@ resource app_version {
 	variety = B_APPV_ALPHA,
 	internal = 4,
 
-	short_info = "Renku Kura",
-	long_info  = "Renku Kura ©2026 RenkuOS contributors"
+	short_info = "Renku Tansu",
+	long_info  = "Renku Tansu ©2026 RenkuOS contributors"
 };
 
 resource app_flags B_SINGLE_LAUNCH;

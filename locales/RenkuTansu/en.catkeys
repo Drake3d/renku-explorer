@@ -1,0 +1,112 @@
+1	english	x-vnd.Renku-Tansu	1723479542
+Copy	FileView		Copy
+Empty Trash…	TansuWindow		Empty Trash…
+Kind	FileView		Kind
+Where	PreviewView		Where
+Files are still being copied, moved or deleted. Quitting stops that partway: the file being copied is left out, and the items not reached yet stay where they are.	TansuWindow		Files are still being copied, moved or deleted. Quitting stops that partway: the file being copied is left out, and the items not reached yet stay where they are.
+\"%s\" couldn't be renamed to \"%s\": %s	FileView		\"%s\" couldn't be renamed to \"%s\": %s
+This folder is empty	FileView		This folder is empty
+no application is set to open it	TansuWindow		no application is set to open it
+Show hidden files	TansuWindow		Show hidden files
+Close window	TansuWindow		Close window
+Unknown	FileView		Unknown
+Renku Tansu	System name		Renku Tansu
+No items match \"%s\"	FileView		No items match \"%s\"
+Delete \"%s\" permanently?\n\nThis can't be undone.	TansuWindow		Delete \"%s\" permanently?\n\nThis can't be undone.
+The operation couldn't be started: %s	TansuWindow		The operation couldn't be started: %s
+Show preview	TansuWindow		Show preview
+A disk is mounted there, so it was left alone	FileOperations		A disk is mounted there, so it was left alone
+%			%
+Delete permanently…	FileView		Delete permanently…
+New window	TansuWindow		New window
+Open in new tab	Sidebar		Open in new tab
+Rename	FileView		Rename
+Cancel	TansuWindow		Cancel
+OK	FileView		OK
+New folder	FileOperations		New folder
+Unmount	Sidebar		Unmount
+Renku Tansu	FileOperations		Renku Tansu
+Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.	TansuApp		Browse and organize your files: a sidebar of places and volumes, tabs, breadcrumbs, search, icon and list views, and a preview of the selected file.
+Copying %			Copying %
+Folder	FileView		Folder
+Renku Tansu	TansuWindow		Renku Tansu
+Desktop	Sidebar		Desktop
+%.1f TiB	Utils		%.1f TiB
+1 item	PreviewView		1 item
+About Renku Tansu	TansuWindow		About Renku Tansu
+Remove from Favorites	Sidebar		Remove from Favorites
+List	FileView		List
+Moving 1 item…	FileOperations		Moving 1 item…
+Go to path…	TansuWindow		Go to path…
+The folder couldn't be created: %s	TansuWindow		The folder couldn't be created: %s
+Moving %			Moving %
+Move to Trash	FileView		Move to Trash
+Home	Sidebar		Home
+Applications	Sidebar		Applications
+OK	FileOperations		OK
+\"%s\" couldn't be opened: %s	TansuWindow		\"%s\" couldn't be opened: %s
+Home	PathBar		Home
+Add to Favorites	FileView		Add to Favorites
+List	TansuWindow		List
+New tab	TansuWindow		New tab
+Show hidden files	FileView		Show hidden files
+Deleting…	FileOperations		Deleting…
+%s free	TansuWindow		%s free
+an item with that name exists already	FileView		an item with that name exists already
+copy	Utils		copy
+More	TansuWindow		More
+Empty Trash…	Sidebar		Empty Trash…
+Folder	TansuWindow		Folder
+Copy path	FileView		Copy path
+Modified	PreviewView		Modified
+%.1f MiB	Utils		%.1f MiB
+Search this folder (Command-F)	TansuWindow		Search this folder (Command-F)
+Icons	FileView		Icons
+Open	FileView		Open
+Sort by	FileView		Sort by
+Restore	FileView		Restore
+%.1f KiB	Utils		%.1f KiB
+It's a special file, like a pipe or a device, so it was left out	FileOperations		It's a special file, like a pipe or a device, so it was left out
+Open in new tab	FileView		Open in new tab
+Copying 1 item…	FileOperations		Copying 1 item…
+Size	PreviewView		Size
+OK	TansuWindow		OK
+Stop and quit	TansuWindow		Stop and quit
+New folder	TansuWindow		New folder
+Name	FileView		Name
+Back	TansuWindow		Back
+%.1f GiB	Utils		%.1f GiB
+Cut	FileView		Cut
+Paste	FileView		Paste
+Favorites	Sidebar		Favorites
+Delete	TansuWindow		Delete
+1 item	TansuWindow		1 item
+Enclosing folder	TansuWindow		Enclosing folder
+Some items couldn't be handled. The first:	FileOperations		Some items couldn't be handled. The first:
+\"%s\": %s	FileOperations		\"%s\": %s
+Created	PreviewView		Created
+Quit	TansuWindow		Quit
+Forward	TansuWindow		Forward
+Preview	TansuWindow		Preview
+Restoring…	FileOperations		Restoring…
+Permanently delete everything in the Trash?\n\nThis can't be undone.	TansuWindow		Permanently delete everything in the Trash?\n\nThis can't be undone.
+Icons	TansuWindow		Icons
+There's no folder or file at \"%s\".	TansuWindow		There's no folder or file at \"%s\".
+An item couldn't be handled:	FileOperations		An item couldn't be handled:
+Date modified	FileView		Date modified
+Home	TansuWindow		Home
+Trash	TansuWindow		Trash
+The volume couldn't be unmounted: %s	TansuWindow		The volume couldn't be unmounted: %s
+Volumes	Sidebar		Volumes
+Kind	PreviewView		Kind
+New folder	FileView		New folder
+Empty Trash	TansuWindow		Empty Trash
+Trash	Sidebar		Trash
+Moving to Trash…	FileOperations		Moving to Trash…
+Trash	PathBar		Trash
+Keep working	TansuWindow		Keep working
+Delete %			Delete %
+Empty Trash…	FileView		Empty Trash…
+Size	FileView		Size
+1 byte	Utils		1 byte
+Emptying Trash…	FileOperations		Emptying Trash…

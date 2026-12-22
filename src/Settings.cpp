@@ -17,8 +17,9 @@
 #include <string.h>
 
 
-static const char* kSettingsName = "Renku Kura";
-static const char* kOldSettingsName = "Renku Explorer";
+static const char* kSettingsName = "Renku Tansu";
+static const char* kOldSettingsNames[] = { "Renku Kura", "Renku Explorer" };
+	// The app's earlier names, newest first
 	// The name up to 0.1.0 alpha 2, read if there are no settings yet
 
 static BLocker sLock("settings");
@@ -43,8 +44,12 @@ Settings::Load()
 	if (settings_path(path) != B_OK)
 		return;
 	BFile file(path.Path(), B_READ_ONLY);
-	if (file.InitCheck() != B_OK && settings_path(path, kOldSettingsName) == B_OK)
-		file.SetTo(path.Path(), B_READ_ONLY);
+	for (size_t i = 0; file.InitCheck() != B_OK
+			&& i < sizeof(kOldSettingsNames) / sizeof(kOldSettingsNames[0]);
+			i++) {
+		if (settings_path(path, kOldSettingsNames[i]) == B_OK)
+			file.SetTo(path.Path(), B_READ_ONLY);
+	}
 	if (file.InitCheck() != B_OK || sSettings.Unflatten(&file) != B_OK)
 		sSettings.MakeEmpty();
 }

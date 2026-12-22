@@ -1,14 +1,14 @@
 ## SPDX-License-Identifier: MIT
-## Builds Renku Kura on RenkuOS itself with the makefile-engine: run `make`.
+## Builds Renku Tansu on RenkuOS itself with the makefile-engine: run `make`.
 ## ./install.sh builds and installs it.
 
-NAME = RenkuKura
+NAME = RenkuTansu
 TYPE = APP
-APP_MIME_SIG = application/x-vnd.Renku-Kura
+APP_MIME_SIG = application/x-vnd.Renku-Tansu
 
 SRCS = \
-	src/KuraApp.cpp \
-	src/KuraWindow.cpp \
+	src/TansuApp.cpp \
+	src/TansuWindow.cpp \
 	src/FileOperations.cpp \
 	src/FileView.cpp \
 	src/PathBar.cpp \
@@ -18,7 +18,7 @@ SRCS = \
 	src/TabBar.cpp \
 	src/ToolButton.cpp \
 	src/Utils.cpp
-RDEFS = resources/RenkuKura.rdef
+RDEFS = resources/RenkuTansu.rdef
 
 LOCAL_INCLUDE_PATHS = src
 

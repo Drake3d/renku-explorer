@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 #
-# Draws the Renku Tansu icon in the RenkuOS style: an open navy folder with a
-# sheet of paper in it and the logo's orange dot on its front, seen at
-# a slight angle like the other RenkuOS icons. Writes RenkuTansu.hvif next to
+# Draws the Renku Tansu icon in the RenkuOS style: a tansu, the Japanese
+# chest of drawers the app is named after, in navy lacquer with metal pulls
+# and the logo's orange dot as the lock of its middle drawer, seen a little
+# from above like the other RenkuOS icons. Writes RenkuTansu.hvif next to
 # this script and the icon resource in ../RenkuTansu.rdef.
 #
 #   make_icon.py
@@ -13,14 +14,13 @@
 
 import os
 
-from hvif import Gradient, Icon, Solid, ellipse, polygon, rdef_hex, rgb, \
-	rounded_rect
+from hvif import Gradient, Icon, Path, Solid, ellipse, polygon, rdef_hex, \
+	rgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 NAVY = "#1D2A3A"
 ORANGE = "#FC5B01"
-PAPER = "#EFE9DD"
 OUTLINE = rgb("#0E151F")
 SMALL = 0.6
 
@@ -30,42 +30,74 @@ def outline(icon, path):
 	icon.stroke(Solid(OUTLINE), 2, path, max_scale=SMALL)
 
 
-def folder():
+def drawer(icon, left, top, right, bottom):
+	face = polygon((left, top), (right, top), (right, bottom), (left, bottom))
+	icon.fill(Gradient.linear((0, top), (0, bottom), [(0, rgb("#6A88B5")),
+			(1, rgb("#2A3D59"))]), face)
+	icon.stroke(Solid(OUTLINE), 1, face, min_scale=SMALL)
+	icon.stroke(Solid(rgb("#FFFFFF", 120)), 1,
+		polygon((left + 1, top + 1), (right - 1, top + 1)),
+		round_joins=False, min_scale=SMALL)
+
+
+def pull(icon, x, y, half):
+	# a metal bar handle on two posts
+	bar = Path(closed=False).add((x - half, y)).add((x + half, y))
+	icon.stroke(Solid(OUTLINE), 3, bar, min_scale=SMALL)
+	icon.stroke(Solid(rgb("#E3E8EF")), 1.5, bar, min_scale=SMALL)
+	icon.stroke(Solid(rgb("#E3E8EF")), 2, bar, max_scale=SMALL)
+
+
+def tansu():
 	icon = Icon()
 
 	# shadow on the ground
-	icon.fill(Gradient.radial((34, 58), 28, [(0, rgb("#000000", 110)),
+	icon.fill(Gradient.radial((33, 58), 29, [(0, rgb("#000000", 110)),
 			(1, rgb("#000000", 0))], squash=0.2),
-		ellipse((34, 58), 28, 5.5), min_scale=SMALL)
+		ellipse((33, 58), 29, 5.5), min_scale=SMALL)
 
-	# the back of the folder with its tab
-	back = polygon((5, 13), (22, 13), (26, 17), (55, 17), (55, 52), (5, 52))
-	icon.fill(Gradient.linear((5, 13), (55, 52), [(0, rgb("#3D587C")),
-			(1, rgb("#0B121B"))]), back)
-	outline(icon, back)
+	# the chest: top, right side and front, seen a little from above
+	top = polygon((5, 19), (14, 12), (58, 12), (49, 19))
+	icon.fill(Gradient.linear((14, 12), (49, 19), [(0, rgb("#6683AE")),
+			(1, rgb("#34496A"))]), top)
+	side = polygon((49, 19), (58, 12), (58, 50), (49, 57))
+	icon.fill(Gradient.linear((49, 0), (58, 0), [(0, rgb("#172436")),
+			(1, rgb("#0B121B"))]), side)
+	front = polygon((5, 19), (49, 19), (49, 57), (5, 57))
+	icon.fill(Gradient.linear((0, 19), (0, 57), [(0, rgb("#2E4363")),
+			(1, rgb(NAVY))]), front)
+	body = polygon((5, 19), (14, 12), (58, 12), (58, 50), (49, 57), (5, 57))
+	outline(icon, body)
+	icon.stroke(Solid(OUTLINE), 1, Path(closed=False).add((5, 19))
+		.add((49, 19)).add((58, 12)), round_joins=False, min_scale=SMALL)
+	icon.stroke(Solid(OUTLINE), 1, Path(closed=False).add((49, 19))
+		.add((49, 57)), min_scale=SMALL)
 
-	# a sheet of paper standing in it
-	sheet = polygon((13, 21), (49, 21), (49, 46), (13, 46))
-	icon.fill(Gradient.linear((13, 21), (49, 46), [(0, rgb("#FFFFFF")),
-			(1, rgb(PAPER))]), sheet)
-	outline(icon, sheet)
-	for y in (27, 32, 37):
-		icon.stroke(Solid(rgb("#BAC2CE")), 1.5, polygon((18, y), (44, y)),
-			round_joins=False, min_scale=SMALL)
+	# metal fittings on the corners, as on a real tansu
+	for x, y, dx, dy in ((5, 19, 1, 1), (49, 19, -1, 1), (5, 57, 1, -1),
+			(49, 57, -1, -1)):
+		corner = polygon((x, y), (x + 6 * dx, y), (x + 6 * dx, y + 2 * dy),
+			(x + 2 * dx, y + 2 * dy), (x + 2 * dx, y + 6 * dy), (x, y + 6 * dy))
+		icon.fill(Gradient.linear((x, y), (x + 6 * dx, y + 6 * dy),
+				[(0, rgb("#F2F5F9")), (1, rgb("#9AA6B6"))]), corner,
+			min_scale=SMALL)
+		icon.stroke(Solid(OUTLINE), 1, corner, min_scale=SMALL)
 
-	# the front, leaning forward
-	front = polygon((2, 29), (58, 29), (54, 56), (6, 56))
-	icon.fill(Gradient.linear((0, 29), (0, 56), [(0, rgb("#55709A")),
-			(0.45, rgb(NAVY)), (1, rgb("#101A26"))]), front)
-	outline(icon, front)
-	icon.stroke(Solid(rgb("#FFFFFF", 150)), 1, polygon((4, 30.5), (56, 30.5)),
-		round_joins=False, min_scale=SMALL)
+	# two small drawers over two wide ones
+	drawer(icon, 8, 22, 26, 31)
+	drawer(icon, 28, 22, 46, 31)
+	drawer(icon, 8, 33, 46, 43)
+	drawer(icon, 8, 45, 46, 54)
+	pull(icon, 17, 26.5, 3.5)
+	pull(icon, 37, 26.5, 3.5)
+	pull(icon, 18, 49.5, 4)
+	pull(icon, 36, 49.5, 4)
 
-	# the logo's orange dot
-	icon.fill(Gradient.radial((28.5, 40.5), 7, [(0, rgb("#FFC59E")),
+	# the logo's orange dot as the lock of the middle drawer
+	icon.fill(Gradient.radial((25.8, 36.8), 6, [(0, rgb("#FFC59E")),
 			(0.5, rgb(ORANGE)), (1, rgb("#9E3300"))]),
-		ellipse((30, 42), 5.5))
-	outline(icon, ellipse((30, 42), 5.5))
+		ellipse((27, 38), 4.5))
+	outline(icon, ellipse((27, 38), 4.5))
 	return icon
 
 
@@ -74,7 +106,7 @@ END = "// END ICON\n"
 
 
 def main():
-	data = folder().encode()
+	data = tansu().encode()
 	with open(os.path.join(HERE, "RenkuTansu.hvif"), "wb") as f:
 		f.write(data)
 	print("Renku Tansu: %d bytes" % len(data))

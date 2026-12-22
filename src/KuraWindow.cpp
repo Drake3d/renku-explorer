@@ -61,13 +61,40 @@ home_ref()
 }
 
 
+int32 KuraWindow::sWindowCount = 0;
+
+
+/*static*/ bool
+KuraWindow::ConfirmStopOperations()
+{
+	if (FileOperations::CountRunning() == 0)
+		return true;
+
+	BAlert* alert = new BAlert(B_TRANSLATE("Renku Kura"),
+		B_TRANSLATE("Files are still being copied, moved or deleted. Quitting "
+			"stops that partway: the file being copied is left out, and the "
+			"items not reached yet stay where they are."),
+		B_TRANSLATE("Stop and quit"), B_TRANSLATE("Keep working"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	alert->SetShortcut(1, B_ESCAPE);
+	if (alert->Go() != 0)
+		return false;
+
+	FileOperations::StopAll();
+	return true;
+}
+
+
 KuraWindow::KuraWindow(BRect frame, const entry_ref& folder)
 	:
 	BWindow(frame, B_TRANSLATE_SYSTEM_NAME("Renku Kura"), B_DOCUMENT_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS),
 	fCurrentTab(-1),
-	fOperations(0)
+	fOperations(0),
+	fPreviewShowsRef(false)
 {
+	atomic_add(&sWindowCount, 1);
+
 	fBackButton = new ToolButton("back", GLYPH_BACK,
 		new BMessage(MSG_GO_BACK), B_TRANSLATE("Back"));
 	fForwardButton = new ToolButton("forward", GLYPH_FORWARD,
@@ -190,6 +217,7 @@ KuraWindow::KuraWindow(BRect frame, const entry_ref& folder)
 
 KuraWindow::~KuraWindow()
 {
+	atomic_add(&sWindowCount, -1);
 }
 
 
@@ -325,11 +353,14 @@ KuraWindow::MessageReceived(BMessage* message)
 			break;
 
 		case MSG_SELECTION_CHANGED:
-			_UpdateStatus();
-			_UpdatePreview();
+			// The list says so also when it was only rebuilt
+			_FolderChanged();
 			break;
 		case MSG_FOLDER_LOADED:
 			_FolderLoaded();
+			break;
+		case MSG_FOLDER_CHANGED:
+			_FolderChanged();
 			break;
 		case MSG_OPEN_SELECTION:
 			_OpenSelection(message->GetBool("tab", false));
@@ -406,9 +437,8 @@ KuraWindow::MessageReceived(BMessage* message)
 					NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(NULL);
 				break;
 			}
-			fFileView->Reload();
-			SelectName(name);
-			fFileView->StartRename();
+			// It shows up through the node monitor, maybe only later
+			fFileView->SelectAndRename(name.String());
 			break;
 		}
 		case MSG_COPY_PATH:
@@ -494,6 +524,10 @@ KuraWindow::MessageReceived(BMessage* message)
 bool
 KuraWindow::QuitRequested()
 {
+	// Closing the last window quits
+	if (atomic_get(&sWindowCount) == 1 && !ConfirmStopOperations())
+		return false;
+
 	_SaveSettings();
 	be_app->PostMessage(MSG_WINDOW_CLOSED);
 	return true;
@@ -762,19 +796,47 @@ KuraWindow::_UpdateStatus()
 void
 KuraWindow::_UpdatePreview()
 {
+	fPreviewShowsRef = false;
 	if (fPreview->IsHidden(fPreview))
 		return;
 
 	int32 selected = fFileView->CountSelected();
 	if (selected == 1) {
 		const FileEntry* entry = fFileView->FirstSelected();
-		fPreview->ShowEntry(entry->ref, fFileView->KindOf(entry),
-			entry->type.String(), entry->typeGuessed);
+		// Before the type is read: finding the kind may guess it
+		BString kind = fFileView->KindOf(entry);
+		fPreview->ShowEntry(entry->ref, kind, entry->type.String(),
+			entry->typeGuessed);
+		fPreviewRef = entry->ref;
+		fPreviewShowsRef = true;
 	} else if (selected > 1)
 		fPreview->ShowSummary(selected, fFileView->SelectedSize());
-	else
+	else {
 		fPreview->ShowEntry(fFileView->Folder(), B_TRANSLATE("Folder"), NULL,
 			false, Title());
+		fPreviewRef = fFileView->Folder();
+		fPreviewShowsRef = true;
+	}
+}
+
+
+void
+KuraWindow::_FolderChanged()
+{
+	_UpdateStatus();
+
+	// Entries change often while files are copied in: when the preview
+	// still shows the same one, only read its numbers again, rather than
+	// starting over on its picture or folder count every time
+	int32 selected = fFileView->CountSelected();
+	const FileEntry* entry = selected == 1 ? fFileView->FirstSelected() : NULL;
+	if (fPreviewShowsRef && !fPreview->IsHidden(fPreview)
+		&& ((entry != NULL && entry->ref == fPreviewRef)
+			|| (selected == 0 && fFileView->Folder() == fPreviewRef))) {
+		fPreview->RefreshStats();
+		return;
+	}
+	_UpdatePreview();
 }
 
 
@@ -947,12 +1009,18 @@ KuraWindow::_Drop(BMessage* message)
 	if (message->FindRef("target", &target) != B_OK)
 		return;
 
+	// Compare the volumes the entries are on, not their refs: a volume
+	// root's ref names the volume it is mounted on
+	node_ref targetNode;
+	BDirectory(&target).GetNodeRef(&targetNode);
+
 	BMessage refs;
 	entry_ref ref;
 	bool otherVolume = false;
 	for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++) {
 		refs.AddRef("refs", &ref);
-		if (ref.device != target.device)
+		struct stat st;
+		if (BEntry(&ref).GetStat(&st) != B_OK || st.st_dev != targetNode.device)
 			otherVolume = true;
 	}
 	if (refs.IsEmpty())

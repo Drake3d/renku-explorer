@@ -14,6 +14,8 @@
 
 class BBitmap;
 class BDirectory;
+class BMessage;
+class BMessenger;
 
 
 namespace Utils {
@@ -44,6 +46,12 @@ bool		IsSameOrInside(const entry_ref& ref, const entry_ref& folder);
 	// Whether ref is folder itself or anything below it
 
 BString		RefPath(const entry_ref& ref);
+
+status_t	SendUnlessStopped(const BMessenger& target, BMessage* message,
+				int32* stop);
+	// Sends from a worker thread, giving up once *stop is set: whoever
+	// sets it may be waiting for the worker while the target's queue is
+	// full, and nobody would then empty it
 
 status_t	GetIcon(const entry_ref& ref, const char* type, bool typeGuessed,
 				BBitmap* icon, icon_size size);

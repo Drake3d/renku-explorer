@@ -11,6 +11,7 @@
 #include <Directory.h>
 #include <FindDirectory.h>
 #include <Font.h>
+#include <Messenger.h>
 #include <MimeType.h>
 #include <NodeInfo.h>
 #include <Path.h>
@@ -199,9 +200,7 @@ Utils::CountItems(const entry_ref& folder, bool showHidden)
 bool
 Utils::IsSameOrInside(const entry_ref& ref, const entry_ref& folder)
 {
-	if (ref.device != folder.device)
-		return false;
-
+	// By path, not device: a volume can be mounted inside the folder
 	BPath refPath(&ref);
 	BPath folderPath(&folder);
 	if (refPath.InitCheck() != B_OK || folderPath.InitCheck() != B_OK)
@@ -249,4 +248,18 @@ Utils::GetIcon(const entry_ref& ref, const char* type, bool typeGuessed,
 	if (typeGuessed)
 		return BNodeInfo::GetTrackerIcon(&ref, icon, size);
 	return B_ENTRY_NOT_FOUND;
+}
+
+
+status_t
+Utils::SendUnlessStopped(const BMessenger& target, BMessage* message,
+	int32* stop)
+{
+	while (true) {
+		status_t status = target.SendMessage(message, (BHandler*)NULL,
+			100000);
+		if ((status != B_WOULD_BLOCK && status != B_TIMED_OUT)
+			|| atomic_get(stop) != 0)
+			return status;
+	}
 }

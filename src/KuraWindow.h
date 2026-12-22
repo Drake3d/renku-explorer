@@ -35,6 +35,10 @@ public:
 			void				SelectName(const char* name);
 
 	virtual	void				MessageReceived(BMessage* message);
+	static	bool				ConfirmStopOperations();
+									// Asks whether to stop the file operations
+									// still running, and stops them if so;
+									// false means don't quit
 	virtual	bool				QuitRequested();
 
 private:
@@ -56,6 +60,7 @@ private:
 			void				_FolderLoaded();
 			void				_UpdateStatus();
 			void				_UpdatePreview();
+			void				_FolderChanged();
 			void				_UpdateTabBar();
 			void				_SetMode(int32 mode);
 			void				_TogglePreview();
@@ -89,7 +94,11 @@ private:
 			PreviewView*		fPreview;
 			BStringView*		fStatus;
 			BString				fOperationText;
+	static	int32				sWindowCount;
 			int32				fOperations;
+			entry_ref			fPreviewRef;
+			bool				fPreviewShowsRef;
+				// What the preview shows, when it's one entry
 };
 
 

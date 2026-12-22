@@ -15,7 +15,10 @@
 #include <Path.h>
 #include <ScrollView.h>
 #include <TextView.h>
-#include <TranslationUtils.h>
+#include <BitmapStream.h>
+#include <ByteOrder.h>
+#include <TranslatorFormats.h>
+#include <TranslatorRoster.h>
 
 #include <algorithm>
 #include <new>
@@ -33,27 +36,63 @@ static const off_t kMaxThumbnailFileSize = 64 * 1024 * 1024;
 static const size_t kTextPreviewSize = 16 * 1024;
 
 
-struct ThumbnailJob {
-	entry_ref	ref;
-	BMessenger	target;
-	int32		generation;
+// Decoding stops at the header of a picture this big: a few bytes of file
+// can ask for gigabytes
+static const double kMaxThumbnailPixels = 40e6;
+
+static const uint32 kMsgCountDone = 'pvcd';
+
+
+// A bitmap stream that refuses pictures too big to decode
+class LimitedBitmapStream : public BBitmapStream {
+public:
+	LimitedBitmapStream()
+		:
+		fHeaderBytes(0)
+	{
+	}
+
+	virtual ssize_t WriteAt(off_t position, const void* data, size_t size)
+	{
+		const size_t headerSize = sizeof(TranslatorBitmap);
+		if (position >= 0 && position < (off_t)headerSize) {
+			size_t count = std::min(size, headerSize - (size_t)position);
+			memcpy((uint8*)&fHeader + position, data, count);
+			fHeaderBytes = std::max(fHeaderBytes, (size_t)position + count);
+			if (fHeaderBytes == headerSize) {
+				// The header is big-endian
+				float width = B_BENDIAN_TO_HOST_FLOAT(fHeader.bounds.right)
+					- B_BENDIAN_TO_HOST_FLOAT(fHeader.bounds.left) + 1;
+				float height = B_BENDIAN_TO_HOST_FLOAT(fHeader.bounds.bottom)
+					- B_BENDIAN_TO_HOST_FLOAT(fHeader.bounds.top) + 1;
+				if (!(width >= 1 && height >= 1)
+					|| (double)width * height > kMaxThumbnailPixels)
+					return B_NO_MEMORY;
+			}
+		}
+		return BBitmapStream::WriteAt(position, data, size);
+	}
+
+private:
+	TranslatorBitmap	fHeader;
+	size_t				fHeaderBytes;
 };
 
 
-static status_t
-load_thumbnail(void* data)
+static BBitmap*
+load_thumbnail(const entry_ref& ref)
 {
-	ThumbnailJob* job = (ThumbnailJob*)data;
-	BBitmap* bitmap = BTranslationUtils::GetBitmap(&job->ref);
-	if (bitmap != NULL) {
-		BMessage message(MSG_THUMBNAIL_LOADED);
-		message.AddPointer("bitmap", bitmap);
-		message.AddInt32("generation", job->generation);
-		if (job->target.SendMessage(&message) != B_OK)
-			delete bitmap;
-	}
-	delete job;
-	return B_OK;
+	BFile file(&ref, B_READ_ONLY);
+	if (file.InitCheck() != B_OK)
+		return NULL;
+	LimitedBitmapStream stream;
+	if (BTranslatorRoster::Default()->Translate(&file, NULL, NULL, &stream,
+			B_TRANSLATOR_BITMAP) != B_OK)
+		return NULL;
+	BBitmap* bitmap = NULL;
+	if (stream.DetachBitmap(&bitmap) != B_OK)
+		return NULL;
+	return bitmap;
 }
 
 
@@ -74,7 +113,19 @@ PreviewView::PreviewView()
 	fShowHidden(false),
 	fIcon(NULL),
 	fThumbnail(NULL),
-	fGeneration(0)
+	fGeneration(0),
+	fWorkLock("preview work"),
+	fWorkSemaphore(-1),
+	fWorkThread(-1),
+	fWorkQuit(false),
+	fWorkStop(0),
+	fRequestPending(false),
+	fRequestGeneration(0),
+	fRequestCount(false),
+	fRequestShowHidden(false),
+	fRequestThumbnail(false),
+	fResultBitmap(NULL),
+	fResultGeneration(-1)
 {
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 
@@ -95,6 +146,154 @@ PreviewView::~PreviewView()
 {
 	delete fIcon;
 	delete fThumbnail;
+	delete fResultBitmap;
+}
+
+
+void
+PreviewView::AttachedToWindow()
+{
+	BView::AttachedToWindow();
+	fWorkQuit = false;
+	atomic_set(&fWorkStop, 0);
+	fWorkSemaphore = create_sem(0, "preview work");
+	if (fWorkSemaphore < 0)
+		return;
+	fWorkThread = spawn_thread(_Worker, "preview", B_LOW_PRIORITY, this);
+	if (fWorkThread < 0 || resume_thread(fWorkThread) != B_OK) {
+		delete_sem(fWorkSemaphore);
+		fWorkSemaphore = -1;
+		fWorkThread = -1;
+	}
+}
+
+
+void
+PreviewView::DetachedFromWindow()
+{
+	if (fWorkThread >= 0) {
+		fWorkLock.Lock();
+		fWorkQuit = true;
+		fWorkLock.Unlock();
+		atomic_set(&fWorkStop, 1);
+		release_sem(fWorkSemaphore);
+		status_t result;
+		wait_for_thread(fWorkThread, &result);
+		delete_sem(fWorkSemaphore);
+		fWorkThread = -1;
+		fWorkSemaphore = -1;
+	}
+	// A picture decoded for a message that never got handled
+	delete fResultBitmap;
+	fResultBitmap = NULL;
+	BView::DetachedFromWindow();
+}
+
+
+void
+PreviewView::_Request(const entry_ref& ref, bool count, bool thumbnail)
+{
+	if (fWorkThread < 0) {
+		// No thread to do it: count here, and go without the picture
+		if (count) {
+			BMessage done(kMsgCountDone);
+			done.AddInt32("generation", fGeneration);
+			done.AddInt32("count", Utils::CountItems(ref, fShowHidden));
+			MessageReceived(&done);
+		}
+		return;
+	}
+
+	fWorkLock.Lock();
+	if (fRequestPending && fRequestGeneration == fGeneration) {
+		// Still for the same entry: keep what was asked already
+		count = count || fRequestCount;
+		thumbnail = thumbnail || fRequestThumbnail;
+	}
+	fRequestRef = ref;
+	fRequestGeneration = fGeneration;
+	fRequestCount = count;
+	fRequestShowHidden = fShowHidden;
+	fRequestThumbnail = thumbnail;
+	bool wake = !fRequestPending;
+	fRequestPending = true;
+	fWorkLock.Unlock();
+	if (wake)
+		release_sem(fWorkSemaphore);
+}
+
+
+/*static*/ status_t
+PreviewView::_Worker(void* data)
+{
+	((PreviewView*)data)->_Work();
+	return B_OK;
+}
+
+
+void
+PreviewView::_Work()
+{
+	BMessenger target(this);
+	while (acquire_sem(fWorkSemaphore) == B_OK) {
+		fWorkLock.Lock();
+		if (fWorkQuit) {
+			fWorkLock.Unlock();
+			break;
+		}
+		if (!fRequestPending) {
+			fWorkLock.Unlock();
+			continue;
+		}
+		entry_ref ref = fRequestRef;
+		int32 generation = fRequestGeneration;
+		bool count = fRequestCount;
+		bool showHidden = fRequestShowHidden;
+		bool thumbnail = fRequestThumbnail;
+		fRequestPending = false;
+		fWorkLock.Unlock();
+
+		if (count) {
+			BMessage done(kMsgCountDone);
+			done.AddInt32("generation", generation);
+			done.AddInt32("count", Utils::CountItems(ref, showHidden));
+			Utils::SendUnlessStopped(target, &done, &fWorkStop);
+		}
+
+		if (thumbnail) {
+			BBitmap* bitmap = load_thumbnail(ref);
+			if (bitmap == NULL)
+				continue;
+			fWorkLock.Lock();
+			// Handed over here, not in the message, so it can't get lost
+			delete fResultBitmap;
+			fResultBitmap = bitmap;
+			fResultGeneration = generation;
+			fWorkLock.Unlock();
+			BMessage done(MSG_THUMBNAIL_LOADED);
+			done.AddInt32("generation", generation);
+			Utils::SendUnlessStopped(target, &done, &fWorkStop);
+		}
+	}
+}
+
+
+void
+PreviewView::RefreshStats()
+{
+	if (!fHasRef)
+		return;
+	BEntry entry(&fRef, true);
+	struct stat st;
+	if (entry.GetStat(&st) != B_OK)
+		return;
+	entry_ref folder;
+	if (!S_ISDIR(st.st_mode))
+		fSize = Utils::FormatSize(st.st_size);
+	else if (entry.GetRef(&folder) == B_OK)
+		_Request(folder, true, false);
+	fModified = Utils::FormatDate(st.st_mtime);
+	Invalidate();
 }
 
 
@@ -110,15 +309,15 @@ PreviewView::ShowEntry(const entry_ref& ref, const char* kind,
 
 	BEntry entry(&ref, true);
 	struct stat st = {};
+	entry_ref folder;
+	bool countFolder = false;
 	if (entry.GetStat(&st) == B_OK) {
 		if (!S_ISDIR(st.st_mode))
 			fSize = Utils::FormatSize(st.st_size);
-		else {
-			entry_ref folder;
-			entry.GetRef(&folder);
-			int32 count = Utils::CountItems(folder, fShowHidden);
-			fSize.SetToFormat(count == 1 ? B_TRANSLATE("1 item")
-				: B_TRANSLATE("%" B_PRId32 " items"), count);
+		else if (entry.GetRef(&folder) == B_OK) {
+			// Counted in the background: a folder can hold thousands
+			fSize = B_UTF8_ELLIPSIS;
+			countFolder = true;
 		}
 		fModified = Utils::FormatDate(st.st_mtime);
 		fCreated = Utils::FormatDate(st.st_crtime);
@@ -136,7 +335,7 @@ PreviewView::ShowEntry(const entry_ref& ref, const char* kind,
 		char typeBuffer[B_MIME_TYPE_LENGTH];
 		if (info.InitCheck() == B_OK && info.GetType(typeBuffer) == B_OK)
 			type = typeBuffer;
-		else if (!S_ISDIR(st.st_mode)) {
+		else if (S_ISREG(st.st_mode)) {
 			// Files copied from other systems often have no type
 			BMimeType mimeType;
 			if (BMimeType::GuessMimeType(&ref, &mimeType) == B_OK) {
@@ -155,21 +354,13 @@ PreviewView::ShowEntry(const entry_ref& ref, const char* kind,
 		fIcon = NULL;
 	}
 
-	if (!S_ISDIR(st.st_mode) && type.StartsWith("image/")
-		&& st.st_size <= kMaxThumbnailFileSize) {
-		ThumbnailJob* job = new(std::nothrow) ThumbnailJob;
-		if (job != NULL) {
-			job->ref = ref;
-			job->target = BMessenger(this);
-			job->generation = fGeneration;
-			thread_id thread = spawn_thread(load_thumbnail, "thumbnail",
-				B_LOW_PRIORITY, job);
-			if (thread < 0 || resume_thread(thread) != B_OK)
-				delete job;
-		}
-	}
+	bool thumbnail = S_ISREG(st.st_mode) && type.StartsWith("image/")
+		&& st.st_size <= kMaxThumbnailFileSize;
+	if (countFolder || thumbnail)
+		_Request(countFolder ? folder : ref, countFolder, thumbnail);
 
-	if (!S_ISDIR(st.st_mode) && is_text_type(type)) {
+	// Only a regular file: opening a pipe could block
+	if (S_ISREG(st.st_mode) && is_text_type(type)) {
 		BFile file(&ref, B_READ_ONLY);
 		char* buffer = new(std::nothrow) char[kTextPreviewSize + 1];
 		if (buffer != NULL && file.InitCheck() == B_OK) {
@@ -313,19 +504,33 @@ PreviewView::MessageReceived(BMessage* message)
 	switch (message->what) {
 		case MSG_THUMBNAIL_LOADED:
 		{
+			fWorkLock.Lock();
 			BBitmap* bitmap = NULL;
-			int32 generation = -1;
-			message->FindPointer("bitmap", (void**)&bitmap);
-			message->FindInt32("generation", &generation);
+			if (fResultBitmap != NULL && fResultGeneration == fGeneration)
+				bitmap = fResultBitmap;
+			else
+				delete fResultBitmap;
+			fResultBitmap = NULL;
+			fWorkLock.Unlock();
 			if (bitmap == NULL)
 				break;
-			if (generation != fGeneration) {
-				delete bitmap;
-				break;
-			}
 			delete fThumbnail;
 			fThumbnail = bitmap;
 			_LayoutText();
+			Invalidate();
+			break;
+		}
+
+		case kMsgCountDone:
+		{
+			int32 generation;
+			int32 count;
+			if (message->FindInt32("generation", &generation) != B_OK
+				|| generation != fGeneration
+				|| message->FindInt32("count", &count) != B_OK)
+				break;
+			fSize.SetToFormat(count == 1 ? B_TRANSLATE("1 item")
+				: B_TRANSLATE("%" B_PRId32 " items"), count);
 			Invalidate();
 			break;
 		}

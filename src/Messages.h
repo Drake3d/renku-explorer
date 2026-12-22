@@ -44,6 +44,7 @@ enum {
 	// From FileView to its window
 	MSG_SELECTION_CHANGED	= 'slch',
 	MSG_FOLDER_LOADED		= 'fldl',
+	MSG_FOLDER_CHANGED		= 'fldc',	// entries came, went or changed
 	MSG_OPEN_SELECTION		= 'opsl',	// "tab": bool
 	MSG_FOLDER_GONE			= 'fgon',
 

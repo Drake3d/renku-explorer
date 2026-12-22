@@ -30,6 +30,12 @@ status_t	Start(operation_type type, const BMessage& refs,
 	// the names the copied or moved entries got in "select". Entries are
 	// never overwritten: a name already taken gets " copy" added.
 
+int32		CountRunning();
+	// The operations still running
+void		StopAll();
+	// Stops the running operations, each after the file it's on, and waits
+	// for them. A file cut short is removed, never left looking complete.
+
 status_t	CreateFolder(const entry_ref& parent, BString& _name);
 status_t	Rename(const entry_ref& ref, const char* name);
 

@@ -11,6 +11,8 @@
 #include <String.h>
 #include <View.h>
 
+#include <Message.h>
+
 #include <set>
 #include <vector>
 
@@ -43,14 +45,20 @@ struct FileEntry {
 			ino_t				node;
 				// The entry's own node, not a link's target
 			BString				name;
-			BString				type;
+	mutable	BString				type;
 			off_t				size;
 			time_t				modified;
 			bool				isDirectory;
-			bool				typeGuessed;
+			bool				isFile;
+				// A regular file (or a link to one), not a pipe or device
+	mutable	bool				typeGuessed;
 				// The type isn't stored, it comes from the name or contents
+	mutable	bool				typeResolved;
+				// Guessing a type reads the file, so it's done when needed
 			bool				hidden;
 				// Shown only with hidden files, like a volume's trash folder
+			bool				removed;
+				// Gone from the folder; dropped at the next rebuild
 			bool				selected;
 			BBitmap*			smallIcon;
 			BBitmap*			largeIcon;
@@ -91,6 +99,9 @@ public:
 			void				SelectNames(const BMessage& message,
 									const char* field);
 			void				StartRename();
+			void				SelectAndRename(const char* name);
+									// Also for an entry that hasn't shown
+									// up yet, like a folder just created
 
 			ColumnHeaderView*	Header() const { return fHeader; }
 									// Add it above the view's scroll view;
@@ -115,7 +126,17 @@ public:
 	virtual	BSize				PreferredSize();
 
 private:
+			struct LoadJob;
+
 			void				_Load();
+			void				_CancelLoad();
+			void				_FinishLoad(std::vector<FileEntry*>& entries);
+			void				_HandleEntryChange(BMessage* message);
+			void				_AddEntry(const entry_ref& ref, ino_t node);
+			FileEntry*			_FindEntry(ino_t node) const;
+			void				_ScheduleRebuild();
+			void				_RebuildKeepingState();
+			void				_ApplyPendingSelection();
 			void				_Clear();
 			void				_Rebuild();
 			void				_Sort();
@@ -157,7 +178,12 @@ private:
 			entry_ref			fFolder;
 			node_ref			fFolderNode;
 			bool				fWatching;
-			bool				fReloadPending;
+			LoadJob*			fLoadJob;
+				// Lists the folder in a thread of its own
+			int32				fLoadGeneration;
+			std::vector<BMessage> fQueuedChanges;
+				// Entries created, removed or moved while loading
+			bool				fRebuildPending;
 			std::set<ino_t>		fStatChanged;
 				// Entries whose size or dates changed, updated together
 
@@ -189,6 +215,7 @@ private:
 			BTextView*			fRenameView;
 			int32				fRenameIndex;
 			BString				fPendingSelection;
+			bool				fPendingRename;
 
 			ColumnHeaderView*	fHeader;
 };

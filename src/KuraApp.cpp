@@ -63,6 +63,13 @@ public:
 		}
 	}
 
+	virtual bool QuitRequested()
+	{
+		if (!KuraWindow::ConfirmStopOperations())
+			return false;
+		return BApplication::QuitRequested();
+	}
+
 	virtual void ReadyToRun()
 	{
 		if (fWindowCount == 0)

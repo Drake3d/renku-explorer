@@ -10,7 +10,9 @@
 #include <Bitmap.h>
 #include <Catalog.h>
 #include <ControlLook.h>
+#include <Autolock.h>
 #include <Directory.h>
+#include <Locker.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <MimeType.h>
@@ -38,12 +40,15 @@
 #define B_TRANSLATION_CONTEXT "FileView"
 
 
-static const uint32 kMsgReload = 'rlod';
+static const uint32 kMsgLoaded = 'lodd';
+static const uint32 kMsgRebuild = 'rbld';
 static const uint32 kMsgStatChanged = 'stch';
 static const uint32 kMsgRenameDone = 'rndn';
 
 // Every file being written reports each change: show them at most this often
 static const bigtime_t kStatUpdateDelay = 250000;
+// Entries come and go in bursts: sort and redraw for them this often
+static const bigtime_t kRebuildDelay = 100000;
 
 // The folder's entries and, for its children, their sizes and dates
 static const uint32 kWatchFlags = B_WATCH_DIRECTORY | B_WATCH_NAME
@@ -163,8 +168,11 @@ FileEntry::FileEntry()
 	size(0),
 	modified(0),
 	isDirectory(false),
+	isFile(false),
 	typeGuessed(false),
+	typeResolved(false),
 	hidden(false),
+	removed(false),
 	selected(false),
 	smallIcon(NULL),
 	largeIcon(NULL)
@@ -179,6 +187,110 @@ FileEntry::~FileEntry()
 }
 
 
+// Reads an entry's details; the type only if it's stored, see resolve_type()
+static FileEntry*
+make_entry(const entry_ref& ref, bool isVolumeRoot)
+{
+	FileEntry* entry = new(std::nothrow) FileEntry;
+	if (entry == NULL)
+		return NULL;
+	entry->ref = ref;
+	entry->name = ref.name;
+
+	// A link shows its target's size and dates, or its own if broken
+	struct stat st = {};
+	BEntry(&ref, false).GetStat(&st);
+	entry->node = st.st_ino;
+	if (S_ISLNK(st.st_mode)) {
+		struct stat target;
+		if (BEntry(&ref, true).GetStat(&target) == B_OK)
+			st = target;
+	}
+	entry->isDirectory = S_ISDIR(st.st_mode);
+	entry->isFile = S_ISREG(st.st_mode);
+	entry->size = st.st_size;
+	entry->modified = st.st_mtime;
+
+	BNode node(&ref);
+	BNodeInfo info(&node);
+	char type[B_MIME_TYPE_LENGTH];
+	if (info.InitCheck() == B_OK && info.GetType(type) == B_OK)
+		entry->type = type;
+	if (entry->type.Length() == 0 && entry->isDirectory)
+		entry->type = kDirectoryType;
+	entry->typeResolved = entry->type.Length() > 0;
+
+	entry->hidden = isVolumeRoot && entry->isDirectory && Utils::IsTrash(ref);
+	return entry;
+}
+
+
+// Files copied from other systems often have no type: guess it from the
+// name or contents. Only for files: opening a pipe could block.
+static void
+resolve_type(const FileEntry* entry)
+{
+	if (entry->typeResolved)
+		return;
+	entry->typeResolved = true;
+	if (!entry->isFile)
+		return;
+	BMimeType mimeType;
+	if (BMimeType::GuessMimeType(&entry->ref, &mimeType) == B_OK) {
+		entry->type = mimeType.Type();
+		entry->typeGuessed = true;
+	}
+}
+
+
+struct FileView::LoadJob {
+	entry_ref				folder;
+	bool					isVolumeRoot;
+	std::vector<FileEntry*>	entries;
+	int32					cancel;
+	BMessenger				target;
+	int32					generation;
+	thread_id				thread;
+
+	LoadJob()
+		:
+		isVolumeRoot(false),
+		cancel(0),
+		generation(0),
+		thread(-1)
+	{
+	}
+
+	~LoadJob()
+	{
+		for (size_t i = 0; i < entries.size(); i++)
+			delete entries[i];
+	}
+
+	void Run()
+	{
+		BDirectory directory(&folder);
+		entry_ref ref;
+		while (atomic_get(&cancel) == 0 && directory.GetNextRef(&ref) == B_OK) {
+			FileEntry* entry = make_entry(ref, isVolumeRoot);
+			if (entry == NULL)
+				break;
+			entries.push_back(entry);
+		}
+	}
+
+	static status_t Thread(void* data)
+	{
+		LoadJob* job = (LoadJob*)data;
+		job->Run();
+		BMessage done(kMsgLoaded);
+		done.AddInt32("generation", job->generation);
+		Utils::SendUnlessStopped(job->target, &done, &job->cancel);
+		return B_OK;
+	}
+};
+
+
 // #pragma mark - FileView
 
 
@@ -186,7 +298,9 @@ FileView::FileView()
 	:
 	BView("files", B_WILL_DRAW | B_FRAME_EVENTS | B_NAVIGABLE),
 	fWatching(false),
-	fReloadPending(false),
+	fLoadJob(NULL),
+	fLoadGeneration(0),
+	fRebuildPending(false),
 	fMode(VIEW_GRID),
 	fShowHidden(false),
 	fSortColumn(SORT_NAME),
@@ -201,7 +315,8 @@ FileView::FileView()
 	fRubberBanding(false),
 	fLastTypeAhead(0),
 	fRenameView(NULL),
-	fRenameIndex(-1)
+	fRenameIndex(-1),
+	fPendingRename(false)
 {
 	SetViewUIColor(B_LIST_BACKGROUND_COLOR);
 	SetLowUIColor(B_LIST_BACKGROUND_COLOR);
@@ -212,6 +327,7 @@ FileView::FileView()
 FileView::~FileView()
 {
 	// The header belongs to the view hierarchy the window adds it to
+	_CancelLoad();
 	_Clear();
 }
 
@@ -236,12 +352,18 @@ FileView::SetFolder(const entry_ref& folder)
 	entry.GetNodeRef(&fFolderNode);
 	fFilter = "";
 	fPendingSelection = "";
+	fPendingRename = false;
 
 	if (fWatching)
 		stop_watching(this);
 	fWatching = Looper() != NULL
 		&& watch_node(&fFolderNode, kWatchFlags, this) == B_OK;
 
+	// Show the new folder empty until it's listed
+	_CancelLoad();
+	_Clear();
+	_UpdateScrollBar();
+	Invalidate();
 	_Load();
 	ScrollTo(0, 0);
 	return B_OK;
@@ -362,6 +484,10 @@ FileView::SelectAll()
 void
 FileView::SelectNames(const BMessage& message, const char* field)
 {
+	// Entries renamed in place may still be left out of the list
+	if (fRebuildPending)
+		_RebuildKeepingState();
+
 	const char* name;
 	bool first = true;
 	for (int32 i = 0; message.FindString(field, i, &name) == B_OK; i++) {
@@ -379,14 +505,27 @@ FileView::SelectNames(const BMessage& message, const char* field)
 			}
 		}
 		// It may not have shown up yet: select it once it does
-		if (!found && i == 0)
+		if (!found && i == 0) {
 			fPendingSelection = name;
+			fPendingRename = false;
+		}
 	}
 	if (!first) {
 		_ScrollToIndex(fFocus);
 		Invalidate();
 		_SelectionChanged();
 	}
+}
+
+
+void
+FileView::SelectAndRename(const char* name)
+{
+	if (fRebuildPending)
+		_RebuildKeepingState();
+	fPendingSelection = name;
+	fPendingRename = true;
+	_ApplyPendingSelection();
 }
 
 
@@ -476,10 +615,14 @@ FileView::ColumnLeft(int32 column) const
 BString
 FileView::KindOf(const FileEntry* entry) const
 {
+	resolve_type(entry);
 	if (entry->isDirectory && entry->type == kDirectoryType)
 		return B_TRANSLATE("Folder");
 
+	// Shared by every window, each with a thread of its own
+	static BLocker sKindsLock("kinds");
 	static std::map<BString, BString> sKinds;
+	BAutolock _(sKindsLock);
 	std::map<BString, BString>::iterator found = sKinds.find(entry->type);
 	if (found != sKinds.end())
 		return found->second;
@@ -517,6 +660,7 @@ FileView::DetachedFromWindow()
 		stop_watching(this);
 		fWatching = false;
 	}
+	_CancelLoad();
 	BView::DetachedFromWindow();
 }
 
@@ -525,7 +669,8 @@ void
 FileView::Draw(BRect updateRect)
 {
 	if (fVisible.empty()) {
-		_DrawEmpty();
+		if (fLoadJob == NULL)
+			_DrawEmpty();
 		return;
 	}
 
@@ -849,9 +994,28 @@ FileView::MessageReceived(BMessage* message)
 			_HandleNodeMonitor(message);
 			break;
 
-		case kMsgReload:
-			fReloadPending = false;
-			_Load();
+		case kMsgLoaded:
+		{
+			int32 generation;
+			if (fLoadJob == NULL
+				|| message->FindInt32("generation", &generation) != B_OK
+				|| generation != fLoadJob->generation)
+				break;
+			status_t result;
+			wait_for_thread(fLoadJob->thread, &result);
+			std::vector<FileEntry*> entries;
+			entries.swap(fLoadJob->entries);
+			delete fLoadJob;
+			fLoadJob = NULL;
+			_FinishLoad(entries);
+			break;
+		}
+
+		case kMsgRebuild:
+			fRebuildPending = false;
+			_RebuildKeepingState();
+			if (Window() != NULL)
+				Window()->PostMessage(MSG_FOLDER_CHANGED);
 			break;
 
 		case kMsgStatChanged:
@@ -893,6 +1057,54 @@ FileView::MessageReceived(BMessage* message)
 void
 FileView::_Load()
 {
+	_CancelLoad();
+	fQueuedChanges.clear();
+
+	LoadJob* job = new(std::nothrow) LoadJob;
+	if (job == NULL)
+		return;
+	job->folder = fFolder;
+	// Like Tracker, hide the trash folder at a volume's root
+	job->isVolumeRoot = Utils::IsVolumeRoot(fFolderNode);
+	job->generation = ++fLoadGeneration;
+
+	if (Looper() == NULL) {
+		// Not shown yet: nothing to keep responsive
+		job->Run();
+		std::vector<FileEntry*> entries;
+		entries.swap(job->entries);
+		delete job;
+		_FinishLoad(entries);
+		return;
+	}
+
+	job->target = BMessenger(this);
+	job->thread = spawn_thread(LoadJob::Thread, "list folder",
+		B_NORMAL_PRIORITY, job);
+	if (job->thread < 0 || resume_thread(job->thread) != B_OK) {
+		delete job;
+		return;
+	}
+	fLoadJob = job;
+}
+
+
+void
+FileView::_CancelLoad()
+{
+	if (fLoadJob == NULL)
+		return;
+	atomic_set(&fLoadJob->cancel, 1);
+	status_t result;
+	wait_for_thread(fLoadJob->thread, &result);
+	delete fLoadJob;
+	fLoadJob = NULL;
+}
+
+
+void
+FileView::_FinishLoad(std::vector<FileEntry*>& entries)
+{
 	// Keep the selection by name across the reload
 	BMessage selected;
 	for (size_t i = 0; i < fVisible.size(); i++) {
@@ -908,53 +1120,12 @@ FileView::_Load()
 		renameName = fVisible[fRenameIndex]->name;
 
 	_Clear();
+	fEntries.swap(entries);
 
-	// Like Tracker, hide the trash folder at a volume's root
-	bool isVolumeRoot = Utils::IsVolumeRoot(fFolderNode);
-
-	BDirectory directory(&fFolder);
-	entry_ref ref;
-	while (directory.GetNextRef(&ref) == B_OK) {
-		FileEntry* entry = new(std::nothrow) FileEntry;
-		if (entry == NULL)
-			break;
-		entry->ref = ref;
-		entry->name = ref.name;
-
-		// A link shows its target's size and dates, or its own if broken
-		struct stat st = {};
-		BEntry(&ref, false).GetStat(&st);
-		entry->node = st.st_ino;
-		if (S_ISLNK(st.st_mode)) {
-			struct stat target;
-			if (BEntry(&ref, true).GetStat(&target) == B_OK)
-				st = target;
-		}
-		entry->isDirectory = S_ISDIR(st.st_mode);
-		entry->size = st.st_size;
-		entry->modified = st.st_mtime;
-
-		BNode node(&ref);
-		BNodeInfo info(&node);
-		char type[B_MIME_TYPE_LENGTH];
-		if (info.InitCheck() == B_OK && info.GetType(type) == B_OK)
-			entry->type = type;
-		if (entry->type.Length() == 0) {
-			if (entry->isDirectory)
-				entry->type = kDirectoryType;
-			else {
-				BMimeType mimeType;
-				if (BMimeType::GuessMimeType(&ref, &mimeType) == B_OK) {
-					entry->type = mimeType.Type();
-					entry->typeGuessed = true;
-				}
-			}
-		}
-		entry->hidden = isVolumeRoot && entry->isDirectory
-			&& Utils::IsTrash(ref);
-
-		fEntries.push_back(entry);
-	}
+	// What changed while listing may or may not be in the list
+	for (size_t i = 0; i < fQueuedChanges.size(); i++)
+		_HandleEntryChange(&fQueuedChanges[i]);
+	fQueuedChanges.clear();
 
 	_Rebuild();
 
@@ -987,23 +1158,196 @@ FileView::_Load()
 				: _LabelFrame(fRenameIndex).LeftTop() + BPoint(0, 1));
 	}
 
-	if (fPendingSelection.Length() > 0) {
-		for (size_t i = 0; i < fVisible.size(); i++) {
-			if (fVisible[i]->name == fPendingSelection) {
-				_DeselectAll();
-				fVisible[i]->selected = true;
-				fFocus = fAnchor = i;
-				fPendingSelection = "";
-				_ScrollToIndex(i);
-				break;
-			}
-		}
-	}
+	_ApplyPendingSelection();
 
 	Invalidate();
 	_SelectionChanged();
 	if (Window() != NULL)
 		Window()->PostMessage(MSG_FOLDER_LOADED);
+}
+
+
+void
+FileView::_ApplyPendingSelection()
+{
+	if (fPendingSelection.Length() == 0)
+		return;
+	for (size_t i = 0; i < fVisible.size(); i++) {
+		if (fVisible[i]->name == fPendingSelection) {
+			_DeselectAll();
+			fVisible[i]->selected = true;
+			fFocus = fAnchor = i;
+			fPendingSelection = "";
+			_ScrollToIndex(i);
+			Invalidate();
+			_SelectionChanged();
+			if (fPendingRename) {
+				fPendingRename = false;
+				StartRename();
+			}
+			break;
+		}
+	}
+}
+
+
+// Updates the list for one entry created, removed or moved, instead of
+// listing the whole folder again
+void
+FileView::_HandleEntryChange(BMessage* message)
+{
+	int32 opcode;
+	dev_t device;
+	ino_t node;
+	if (message->FindInt32("opcode", &opcode) != B_OK
+		|| message->FindInt32("device", &device) != B_OK
+		|| message->FindInt64("node", &node) != B_OK
+		|| device != fFolderNode.device)
+		return;
+
+	const char* name;
+	switch (opcode) {
+		case B_ENTRY_CREATED:
+		{
+			ino_t directory;
+			if (message->FindInt64("directory", &directory) == B_OK
+				&& directory == fFolderNode.node
+				&& message->FindString("name", &name) == B_OK)
+				_AddEntry(entry_ref(device, directory, name), node);
+			break;
+		}
+
+		case B_ENTRY_REMOVED:
+		{
+			ino_t directory;
+			FileEntry* entry = _FindEntry(node);
+			if (entry != NULL
+				&& message->FindInt64("directory", &directory) == B_OK
+				&& directory == fFolderNode.node) {
+				entry->removed = true;
+				_ScheduleRebuild();
+			}
+			break;
+		}
+
+		case B_ENTRY_MOVED:
+		{
+			ino_t from;
+			ino_t to;
+			if (message->FindInt64("from directory", &from) != B_OK
+				|| message->FindInt64("to directory", &to) != B_OK
+				|| message->FindString("name", &name) != B_OK)
+				break;
+			FileEntry* entry = _FindEntry(node);
+			if (from == fFolderNode.node && to == fFolderNode.node) {
+				// Renamed
+				if (entry == NULL) {
+					_AddEntry(entry_ref(device, to, name), node);
+					break;
+				}
+				entry->name = name;
+				entry->ref.set_name(name);
+				if (entry->typeGuessed) {
+					// Guessed from the old name, perhaps
+					entry->type = "";
+					entry->typeGuessed = false;
+					entry->typeResolved = false;
+				}
+				delete entry->smallIcon;
+				entry->smallIcon = NULL;
+				delete entry->largeIcon;
+				entry->largeIcon = NULL;
+				_ScheduleRebuild();
+			} else if (from == fFolderNode.node) {
+				if (entry != NULL) {
+					entry->removed = true;
+					_ScheduleRebuild();
+				}
+			} else if (to == fFolderNode.node)
+				_AddEntry(entry_ref(device, to, name), node);
+			break;
+		}
+	}
+}
+
+
+void
+FileView::_AddEntry(const entry_ref& ref, ino_t node)
+{
+	if (_FindEntry(node) != NULL)
+		return;
+	FileEntry* entry = make_entry(ref, Utils::IsVolumeRoot(fFolderNode));
+	if (entry == NULL)
+		return;
+	if (entry->node != node) {
+		// Gone again, or replaced, already
+		delete entry;
+		return;
+	}
+	fEntries.push_back(entry);
+	_ScheduleRebuild();
+}
+
+
+FileEntry*
+FileView::_FindEntry(ino_t node) const
+{
+	for (size_t i = 0; i < fEntries.size(); i++) {
+		if (fEntries[i]->node == node && !fEntries[i]->removed)
+			return fEntries[i];
+	}
+	return NULL;
+}
+
+
+void
+FileView::_ScheduleRebuild()
+{
+	if (fRebuildPending || Looper() == NULL)
+		return;
+	fRebuildPending = true;
+	BMessage rebuild(kMsgRebuild);
+	BMessageRunner::StartSending(BMessenger(this), &rebuild, kRebuildDelay,
+		1);
+}
+
+
+void
+FileView::_RebuildKeepingState()
+{
+	FileEntry* renaming = NULL;
+	if (fRenameView != NULL && fRenameIndex >= 0
+		&& fRenameIndex < (int32)fVisible.size())
+		renaming = fVisible[fRenameIndex];
+	FileEntry* pressed = NULL;
+	if (fMouseDownIndex >= 0 && fMouseDownIndex < (int32)fVisible.size())
+		pressed = fVisible[fMouseDownIndex];
+
+	_Rebuild();
+
+	// Indexes into the list follow their entries to where they are now
+	fMouseDownIndex = -1;
+	for (size_t i = 0; pressed != NULL && i < fVisible.size(); i++) {
+		if (fVisible[i] == pressed)
+			fMouseDownIndex = i;
+	}
+	fRubberBandBase.resize(fVisible.size());
+
+	if (fRenameView != NULL) {
+		fRenameIndex = -1;
+		for (size_t i = 0; i < fVisible.size(); i++) {
+			if (fVisible[i] == renaming)
+				fRenameIndex = i;
+		}
+		if (fRenameIndex < 0)
+			_FinishRename(false);
+		else
+			fRenameView->MoveTo(fMode == VIEW_GRID
+				? _LabelFrame(fRenameIndex).LeftTop()
+					- BPoint(4 * Utils::Scale(), 0)
+				: _LabelFrame(fRenameIndex).LeftTop() + BPoint(0, 1));
+	}
+	_ApplyPendingSelection();
 }
 
 
@@ -1027,8 +1371,14 @@ FileView::_Rebuild()
 		focused = fVisible[fFocus];
 
 	fVisible.clear();
+	size_t kept = 0;
 	for (size_t i = 0; i < fEntries.size(); i++) {
 		FileEntry* entry = fEntries[i];
+		if (entry->removed) {
+			delete entry;
+			continue;
+		}
+		fEntries[kept++] = entry;
 		bool visible = (fShowHidden
 				|| (entry->name.ByteAt(0) != '.' && !entry->hidden))
 			&& (fFilter.Length() == 0 || entry->name.IFindFirst(fFilter) >= 0);
@@ -1037,6 +1387,7 @@ FileView::_Rebuild()
 		else
 			entry->selected = false;
 	}
+	fEntries.resize(kept);
 	_Sort();
 
 	fFocus = fAnchor = fHover = fDropTarget = -1;
@@ -1056,6 +1407,12 @@ FileView::_Sort()
 	const int32 column = fSortColumn;
 	const bool ascending = fSortAscending;
 	const FileView* view = this;
+
+	if (column == SORT_KIND) {
+		// Sorting by kind needs every type
+		for (size_t i = 0; i < fVisible.size(); i++)
+			resolve_type(fVisible[i]);
+	}
 
 	std::stable_sort(fVisible.begin(), fVisible.end(),
 		[column, ascending, view](const FileEntry* a, const FileEntry* b) {
@@ -1148,11 +1505,10 @@ FileView::_HandleNodeMonitor(BMessage* message)
 
 	if (opcode == B_ENTRY_CREATED || opcode == B_ENTRY_REMOVED
 		|| opcode == B_ENTRY_MOVED) {
-		// Changes come in bursts: reload once for each
-		if (!fReloadPending) {
-			fReloadPending = true;
-			BMessenger(this).SendMessage(kMsgReload);
-		}
+		if (fLoadJob != NULL)
+			fQueuedChanges.push_back(*message);
+		else
+			_HandleEntryChange(message);
 	}
 }
 
@@ -1164,7 +1520,8 @@ FileView::_UpdateStats()
 	bool changed = false;
 	for (size_t i = 0; i < fEntries.size(); i++) {
 		FileEntry* entry = fEntries[i];
-		if (fStatChanged.find(entry->node) == fStatChanged.end())
+		if (entry->removed
+			|| fStatChanged.find(entry->node) == fStatChanged.end())
 			continue;
 
 		struct stat st;
@@ -1559,6 +1916,7 @@ FileView::_Icon(FileEntry* entry, bool large)
 	if (icon != NULL)
 		return icon;
 
+	resolve_type(entry);
 	int32 size = (int32)ceilf((large ? 48 : 16) * Utils::Scale());
 	icon = new(std::nothrow) BBitmap(BRect(0, 0, size - 1, size - 1),
 		B_RGBA32);
@@ -1869,6 +2227,7 @@ FileView::_FinishRename(bool commit)
 		return;
 	}
 	fPendingSelection = name;
+	fPendingRename = false;
 }
 
 

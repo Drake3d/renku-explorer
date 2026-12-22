@@ -11,7 +11,7 @@
 #                         sources
 #   ./build.sh clean
 #
-# Adapted from the build script of Dock (github.com/Drake3d/renku-dock).
+# Adapted from the build script of Dock (github.com/Drake3d/RenkuOS-Dock).
 
 set -e
 

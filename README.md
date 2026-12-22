@@ -80,4 +80,4 @@ The icon is drawn in code by `resources/icons/make_icon.py`.
 ## License
 
 MIT; see `LICENSE`. `build.sh` and `resources/icons/hvif.py` come from Dock
-(github.com/Drake3d/renku-dock), by the same authors under the same license.
+(github.com/Drake3d/RenkuOS-Dock), by the same authors under the same license.

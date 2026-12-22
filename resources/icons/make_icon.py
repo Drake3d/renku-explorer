@@ -9,7 +9,7 @@
 #
 #   make_icon.py
 #
-# hvif.py comes from Dock (github.com/Drake3d/renku-dock), which has the
+# hvif.py comes from Dock (github.com/Drake3d/RenkuOS-Dock), which has the
 # same authors and license.
 
 import os

@@ -5,7 +5,7 @@
 
 resource app_signature "application/x-vnd.RenkuOS-Tansu";
 
-resource app_name_catalog_entry "x-vnd.RenkuOS-Tansu:System name:RenkuOS Tansu";
+resource app_name_catalog_entry "x-vnd.RenkuOS-Tansu:System name:Tansu";
 
 resource app_version {
 	major  = 0,
@@ -15,8 +15,8 @@ resource app_version {
 	variety = B_APPV_ALPHA,
 	internal = 7,
 
-	short_info = "RenkuOS Tansu",
-	long_info  = "RenkuOS Tansu ©2026 RenkuOS contributors"
+	short_info = "Tansu",
+	long_info  = "Tansu ©2026 RenkuOS contributors"
 };
 
 resource app_flags B_SINGLE_LAUNCH;

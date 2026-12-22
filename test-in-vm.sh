@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 #
-# Builds RenkuOS Tansu, installs it into the RenkuOS VM, set to open at login, and
+# Builds Tansu, installs it into the RenkuOS VM, set to open at login, and
 # starts the VM, so a change can be tried with one command:
 #
 #   ./test-in-vm.sh              build, install, open the VM in a window
@@ -19,6 +19,6 @@ RENKU_VM=${RENKU_VM:-$HOME/RenkuVM/renku-vm.sh}
 
 ./build.sh
 
-"$RENKU_VM" install --launch objects/RenkuOSTansu
+"$RENKU_VM" install --launch objects/Tansu
 
 exec "$RENKU_VM" run "$@"

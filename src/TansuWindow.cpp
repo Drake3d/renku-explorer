@@ -70,7 +70,7 @@ TansuWindow::ConfirmStopOperations()
 	if (FileOperations::CountRunning() == 0)
 		return true;
 
-	BAlert* alert = new BAlert(B_TRANSLATE("RenkuOS Tansu"),
+	BAlert* alert = new BAlert(B_TRANSLATE("Tansu"),
 		B_TRANSLATE("Files are still being copied, moved or deleted. Quitting "
 			"stops that partway: the file being copied is left out, and the "
 			"items not reached yet stay where they are."),
@@ -87,7 +87,7 @@ TansuWindow::ConfirmStopOperations()
 
 TansuWindow::TansuWindow(BRect frame, const entry_ref& folder)
 	:
-	BWindow(frame, B_TRANSLATE_SYSTEM_NAME("RenkuOS Tansu"), B_DOCUMENT_WINDOW,
+	BWindow(frame, B_TRANSLATE_SYSTEM_NAME("Tansu"), B_DOCUMENT_WINDOW,
 		B_AUTO_UPDATE_SIZE_LIMITS | B_ASYNCHRONOUS_CONTROLS),
 	fCurrentTab(-1),
 	fOperations(0),
@@ -433,7 +433,7 @@ TansuWindow::MessageReceived(BMessage* message)
 				BString text;
 				text.SetToFormat(B_TRANSLATE("The folder couldn't be "
 					"created: %s"), strerror(status));
-				(new BAlert(B_TRANSLATE("RenkuOS Tansu"), text, B_TRANSLATE("OK"),
+				(new BAlert(B_TRANSLATE("Tansu"), text, B_TRANSLATE("OK"),
 					NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(NULL);
 				break;
 			}
@@ -648,7 +648,7 @@ TansuWindow::_GoToPath(const char* path)
 	BString text;
 	text.SetToFormat(B_TRANSLATE("There's no folder or file at \"%s\"."),
 		path);
-	(new BAlert(B_TRANSLATE("RenkuOS Tansu"), text, B_TRANSLATE("OK"), NULL, NULL,
+	(new BAlert(B_TRANSLATE("Tansu"), text, B_TRANSLATE("OK"), NULL, NULL,
 		B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 }
 
@@ -686,7 +686,7 @@ TansuWindow::_OpenSelection(bool inTabs)
 				ref.name, status == B_LAUNCH_FAILED_NO_PREFERRED_APP
 					? B_TRANSLATE("no application is set to open it")
 					: strerror(status));
-			(new BAlert(B_TRANSLATE("RenkuOS Tansu"), text, B_TRANSLATE("OK"), NULL,
+			(new BAlert(B_TRANSLATE("Tansu"), text, B_TRANSLATE("OK"), NULL,
 				NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 		}
 	}
@@ -908,7 +908,7 @@ TansuWindow::_ShowMenu()
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Empty Trash" B_UTF8_ELLIPSIS),
 		new BMessage(MSG_EMPTY_TRASH)));
 	menu->AddSeparatorItem();
-	menu->AddItem(new BMenuItem(B_TRANSLATE("About RenkuOS Tansu"),
+	menu->AddItem(new BMenuItem(B_TRANSLATE("About Tansu"),
 		new BMessage(MSG_ABOUT)));
 	menu->AddItem(new BMenuItem(B_TRANSLATE("Close window"),
 		new BMessage(B_QUIT_REQUESTED)));
@@ -937,7 +937,7 @@ TansuWindow::_StartOperation(int32 type, const BMessage& refs,
 		BString text;
 		text.SetToFormat(B_TRANSLATE("The operation couldn't be started: %s"),
 			strerror(status));
-		(new BAlert(B_TRANSLATE("RenkuOS Tansu"), text, B_TRANSLATE("OK"), NULL,
+		(new BAlert(B_TRANSLATE("Tansu"), text, B_TRANSLATE("OK"), NULL,
 			NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go(NULL);
 	}
 }
@@ -1066,7 +1066,7 @@ TansuWindow::_Unmount(dev_t device)
 		text.SetToFormat(
 			B_TRANSLATE("The volume couldn't be unmounted: %s"),
 			strerror(status));
-		(new BAlert(B_TRANSLATE("RenkuOS Tansu"), text, B_TRANSLATE("OK"), NULL,
+		(new BAlert(B_TRANSLATE("Tansu"), text, B_TRANSLATE("OK"), NULL,
 			NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT))->Go(NULL);
 	}
 }

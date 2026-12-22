@@ -266,7 +266,7 @@ CopyFile(BEntry& source, BDirectory& destination, const char* name,
 	BString partialName;
 	BFile copy;
 	for (int32 i = 0; i < 100; i++) {
-		partialName.SetToFormat(".renkuos-tansu-partial-%" B_PRId32 "-%" B_PRId32
+		partialName.SetToFormat(".tansu-partial-%" B_PRId32 "-%" B_PRId32
 			".tmp", find_thread(NULL), i);
 		status = destination.CreateFile(partialName.String(), &copy, true);
 		if (status != B_FILE_EXISTS)
@@ -657,7 +657,7 @@ RunOperationIn(Operation* operation)
 			? B_TRANSLATE("An item couldn't be handled:")
 			: B_TRANSLATE("Some items couldn't be handled. The first:"));
 		text << "\n\n" << operation->firstError;
-		BAlert* alert = new BAlert(B_TRANSLATE("RenkuOS Tansu"), text,
+		BAlert* alert = new BAlert(B_TRANSLATE("Tansu"), text,
 			B_TRANSLATE("OK"), NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT);
 		alert->Go();
 	}

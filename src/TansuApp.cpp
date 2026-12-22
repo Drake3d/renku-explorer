@@ -79,10 +79,11 @@ public:
 	virtual void AboutRequested()
 	{
 		BAboutWindow* about = new BAboutWindow(
-			B_TRANSLATE_SYSTEM_NAME("RenkuOS Tansu"), APP_SIGNATURE);
-		about->AddDescription(B_TRANSLATE("Browse and organize your files: "
-			"a sidebar of places and volumes, tabs, breadcrumbs, search, "
-			"icon and list views, and a preview of the selected file."));
+			B_TRANSLATE_SYSTEM_NAME("Tansu"), APP_SIGNATURE);
+		about->AddDescription(B_TRANSLATE("A file manager for RenkuOS. "
+			"Browse and organize your files: a sidebar of places and "
+			"volumes, tabs, breadcrumbs, search, icon and list views, and a "
+			"preview of the selected file."));
 		about->AddCopyright(2026, "RenkuOS contributors");
 		about->Show();
 	}

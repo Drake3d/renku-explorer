@@ -58,7 +58,7 @@ pkgman install -H renku_tansu-*.hpkg
 
 `-H` installs it for your user, in `~/config/packages`, and replaces Renku
 Kura or Renku Explorer if you had an alpha of either. Renku Tansu then appears in Deskbar's
-Applications menu. To remove it: `pkgman uninstall renku_tansu`.
+Applications menu. To remove it: `pkgman uninstall -H renku_tansu`.
 
 ## Building
 
